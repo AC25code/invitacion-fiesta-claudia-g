@@ -16,11 +16,11 @@ const SCENE_W = 512;
 const SCENE_H = 375;
 
 // Tiempos de la animación de calendario (deben coincidir con responsive.css)
-const OPEN_MS = 1150;          // portada se levanta (0.95 s) + página se despliega
-const EXPAND_DELAY_MS = 330;   // la página de mensaje empieza a crecer a mitad del giro
-const EXPAND_MS = 700;
+const OPEN_MS = 1600;          // portada se levanta (1 s) + el contenido de la primera cara entra en orden
+const EXPAND_DELAY_MS = 500;   // la página de mensaje empieza a crecer cuando la portada ya casi se fue
+const EXPAND_MS = 800;
 const CLOSE_COLLAPSE_MS = 480; // se recoge la página y se desvanecen los detalles
-const CLOSE_MS = 1500;         // + la portada vuelve a caer (0.9 s con 0.5 s de espera)
+const CLOSE_MS = 1500;         // + la portada vuelve a caer y se asienta (1 s con 0.5 s de espera)
 
 const diptico = document.getElementById('diptico');
 const coverFront = document.getElementById('coverFront');
@@ -31,6 +31,7 @@ const closeBtn = document.getElementById('closeBtn');
 const mapBox = document.getElementById('mapBox');
 const mapShield = document.getElementById('mapShield');
 const titleBanner = coverFront.querySelector('.title-banner');
+const scrollHint = document.getElementById('scrollHint');
 
 let isCurrentlyOpen = false;
 let busy = false;            // hay una animación de calendario en curso
@@ -123,6 +124,100 @@ function scheduleScaleUpdate() {
   rafId = requestAnimationFrame(updateResponsiveScale);
 }
 
+/* ---------- Detalles: cada bloque aparece al llegar a la pantalla ----------
+   Solo en celular y con movimiento permitido. Si algo falla, todo queda visible. */
+const REVEAL_SELECTORS = [
+  '.right-base .details-badge', '.right-base .info-row .info-box', '.right-base .location-box',
+  '.right-base .fun-box', '.right-base .countdown', '.right-base .interactive-map-box',
+  '.right-base .page-footer-row'
+];
+let revealIO = null;
+
+if ('IntersectionObserver' in window && !reducedMotionMQ.matches) {
+  document.querySelectorAll(REVEAL_SELECTORS.join(',')).forEach((el) => el.classList.add('rv'));
+  document.documentElement.classList.add('rv-on');
+  revealIO = new IntersectionObserver((entries) => {
+    let n = 0;
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      entry.target.style.setProperty('--rv-d', Math.min(n++, 4) * 90 + 'ms'); // escalonado si salen juntos
+      entry.target.classList.add('in');
+      revealIO.unobserve(entry.target);
+    });
+  }, { rootMargin: '0px 0px -14% 0px', threshold: 0.12 });
+}
+
+function startReveals() {
+  if (!revealIO) return;
+  document.querySelectorAll('.rv:not(.in)').forEach((el) => revealIO.observe(el));
+}
+
+function stopReveals() {
+  if (!revealIO) return;
+  revealIO.disconnect();
+  document.querySelectorAll('.rv.in').forEach((el) => { el.classList.remove('in'); el.style.removeProperty('--rv-d'); });
+  hideScrollHint();
+}
+
+/* ---------- Guía "ver detalles" ---------- */
+let hintTimer = null;
+
+function armScrollHint() {
+  clearTimeout(hintTimer);
+  if (!scrollHint || !isMobileLayout()) return;
+  hintTimer = setTimeout(() => {
+    if (isCurrentlyOpen && window.scrollY < 24) scrollHint.classList.add('is-on');
+  }, 700);
+}
+
+function hideScrollHint() {
+  clearTimeout(hintTimer);
+  if (scrollHint) scrollHint.classList.remove('is-on');
+}
+
+if (scrollHint) {
+  scrollHint.addEventListener('click', () => {
+    hideScrollHint();
+    const top = rightBase.getBoundingClientRect().top + window.scrollY - 12;
+    window.scrollTo({ top, behavior: reducedMotionMQ.matches ? 'auto' : 'smooth' });
+  });
+  window.addEventListener('scroll', () => { if (window.scrollY > 24) hideScrollHint(); }, { passive: true });
+}
+
+/* ---------- Confeti de apertura: sale de las argollas hacia arriba y se abre ---------- */
+function burst() {
+  if (reducedMotionMQ.matches || !diptico.animate) return;
+  const rect = diptico.getBoundingClientRect();
+  const layer = document.createElement('div');
+  layer.className = 'burst-layer';
+  layer.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(layer);
+
+  const palette = ['#ff4757', '#ffd93d', '#48dbfb', '#ff85a2', '#7bed9f'];
+  const COUNT = 30;
+  let alive = COUNT;
+  for (let i = 0; i < COUNT; i++) {
+    const p = document.createElement('div');
+    p.className = 'burst-piece';
+    const size = 5 + Math.round(Math.random() * 4);
+    p.style.cssText = `width:${size}px;height:${size}px;background:${palette[i % palette.length]};` +
+      `left:${rect.left + 20 + Math.random() * Math.max(10, rect.width - 40)}px;top:${rect.top + 6}px;`;
+    layer.appendChild(p);
+
+    const dx = (Math.random() - 0.5) * 220;
+    const up = 90 + Math.random() * 170;
+    const fall = 60 + Math.random() * 190;
+    const spin = (Math.random() - 0.5) * 540;
+    const anim = p.animate([
+      { transform: 'translate(0,0) rotate(0deg)', opacity: 1, offset: 0, easing: 'cubic-bezier(0.1, 0.7, 0.3, 1)' },
+      { transform: `translate(${dx * 0.6}px,${-up}px) rotate(${spin * 0.5}deg)`, opacity: 1, offset: 0.4, easing: 'cubic-bezier(0.5, 0, 0.9, 0.6)' },
+      { transform: `translate(${dx}px,${fall}px) rotate(${spin}deg)`, opacity: 0, offset: 1 }
+    ], { duration: 1100 + Math.random() * 700, delay: Math.random() * 120, fill: 'both' });
+    anim.onfinish = () => { if (--alive === 0) layer.remove(); };
+  }
+  setTimeout(() => layer.remove(), 2600); // red de seguridad
+}
+
 /* ---------- Estado abierto/cerrado ---------- */
 function syncState(open) {
   diptico.classList.toggle('is-open', open);
@@ -133,6 +228,7 @@ function syncState(open) {
   rightBase.inert = !open;
   openBtn.setAttribute('aria-expanded', String(open));
   closeBtn.setAttribute('aria-expanded', String(open));
+  if (open) startReveals(); else stopReveals();
 }
 
 function clearPhase() {
@@ -140,6 +236,7 @@ function clearPhase() {
   phaseTimer = null;
   if (expandAnim) { expandAnim.cancel(); expandAnim = null; }
   busy = false;
+  document.body.classList.remove('cal-busy');
   diptico.classList.remove('is-opening', 'is-closing');
 }
 
@@ -158,8 +255,9 @@ function openCalendar(animate) {
 
   busy = true;
   coverFront.inert = true;
-  document.body.classList.add('book-open');
+  document.body.classList.add('book-open', 'cal-busy');
   diptico.classList.add('is-opening');
+  setTimeout(burst, 260); // confeti justo cuando la portada empieza a subir
 
   // La página de mensaje, recortada al alto de la portada, crece hasta su tamaño natural
   const cs = getComputedStyle(diptico);
@@ -177,6 +275,7 @@ function openCalendar(animate) {
     syncState(true);
     window.scrollTo(0, 0);
     focusWithoutScroll(coverBack);
+    armScrollHint();
   }, OPEN_MS);
 }
 
@@ -195,6 +294,7 @@ function closeCalendar(animate) {
     // Congela el alto actual de la página y la recoge hasta el alto de la portada
     const fromH = coverBack.offsetHeight;
     const toH = parseFloat(getComputedStyle(diptico).getPropertyValue('--cover-h'));
+    document.body.classList.add('cal-busy');
     syncState(false);
     coverFront.inert = true; // mientras anima no recibe toques
     diptico.classList.add('is-closing');
@@ -279,6 +379,7 @@ const onLayoutModeChange = () => {
   lastLayoutWidth = -1;
   syncState(isCurrentlyOpen);
   setMapActive(false);
+  hideScrollHint();
   scheduleScaleUpdate();
 };
 if (mobileMQ.addEventListener) {

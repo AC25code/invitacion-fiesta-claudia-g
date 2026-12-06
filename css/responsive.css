@@ -29,6 +29,7 @@ a:focus-visible {
 }
 
 .map-shield { display: none; }
+.scroll-hint { display: none; }
 
 /* --- MOVIMIENTO REDUCIDO: se detiene todo lo que se mueve solo --- */
 @media (prefers-reduced-motion: reduce) {
@@ -402,40 +403,137 @@ a:focus-visible {
   }
 
   /* =====================================================================
-     ANIMACIÓN DE CALENDARIO
+     ANIMACIÓN DE CALENDARIO  (los tiempos deben coincidir con js/main.js)
+
+     ABRIR  (≈1.6 s)
+       0.00–1.00 s  la portada da un tirón corto hacia ti y se levanta sobre las argollas
+       0.56–1.60 s  la hoja de abajo queda en blanco y su contenido entra DE ARRIBA HACIA ABAJO:
+                    "22 años" → nombre → corazones → mensaje → nota → pie
+       después      los detalles aparecen escalonados al hacer scroll; sale la guía "ver detalles"
      ===================================================================== */
 
   /* --- ABRIR: la portada se levanta sobre sus argollas --- */
   .diptico.is-opening .cover-front {
     will-change: transform, opacity;
-    animation: cal-lift 0.95s var(--cal-ease-lift) both;
+    animation: cal-lift 1s both;
   }
-  .diptico.is-opening .cover-front::after { animation: cal-shade-in 0.95s var(--cal-ease-lift) both; }
-  .diptico.is-opening .cover-back::before { animation: cal-cast-out 0.95s var(--cal-ease-lift) both; }
+  .diptico.is-opening .cover-front::after { animation: cal-shade-in 1s var(--cal-ease-lift) both; }
+  .diptico.is-opening .cover-back::before { animation: cal-cast-out 1s var(--cal-ease-lift) both; }
 
-  /* la página de detalles sube suave cuando la portada ya casi se fue */
-  .diptico.is-opening .right-base { animation: cal-rise 0.85s var(--cal-ease-out) 0.55s both; }
+  /* el marco de detalles asoma suave cuando la portada ya casi se fue (su contenido espera al scroll) */
+  .diptico.is-opening .right-base { animation: cal-rise 0.8s var(--cal-ease-out) 0.8s both; }
+
+  /* --- Contenido de la primera cara: entra en orden de lectura --- */
+  .diptico.is-opening .cover-back .corner-dot   { animation: cal-pop 0.5s var(--cal-ease-out) 0.5s both; }
+  .diptico.is-opening .cover-back .age-badge    { animation: cal-pop 0.6s var(--cal-ease-out) 0.56s both; }
+  .diptico.is-opening .cover-back .honoree-name { animation: cal-rise-sm 0.65s var(--cal-ease-out) 0.66s both; }
+  .diptico.is-opening .cover-back .mini-heart   { transform-origin: 10px 9px; }
+  .diptico.is-opening .cover-back .mini-heart:nth-child(1) { animation: cal-pop 0.5s var(--cal-ease-out) 0.76s both; }
+  .diptico.is-opening .cover-back .mini-heart:nth-child(2) { animation: cal-pop 0.5s var(--cal-ease-out) 0.84s both; }
+  .diptico.is-opening .cover-back .mini-heart:nth-child(3) { animation: cal-pop 0.5s var(--cal-ease-out) 0.92s both; }
+  .diptico.is-opening .cover-back .invitation-message { animation: cal-rise-sm 0.7s var(--cal-ease-out) 0.88s both; }
+  .diptico.is-opening .cover-back .child-note   { animation: cal-rise-sm 0.7s var(--cal-ease-out) 1.02s both; }
+  .diptico.is-opening .cover-back .page-footer-row { animation: cal-fade 0.6s ease-out 1.14s both; }
 
   /* --- CERRAR: primero se recoge la página y se desvanecen los detalles,
-         luego la portada vuelve a caer sobre el calendario --- */
+         luego la portada vuelve a caer sobre el calendario y se asienta --- */
   .diptico.is-closing .right-base { animation: cal-sink 0.4s var(--cal-ease-drop) both; }
 
   .diptico.is-closing .cover-front {
     will-change: transform, opacity;
-    animation: cal-drop 0.9s var(--cal-ease-drop) 0.5s both;
+    animation: cal-drop 1s 0.5s both;
   }
   .diptico.is-closing .cover-front::after { animation: cal-shade-out 0.9s var(--cal-ease-drop) 0.5s both; }
   .diptico.is-closing .cover-back::before { animation: cal-cast-in 0.9s var(--cal-ease-drop) 0.5s both; }
+
+  /* Durante la animación no se puede hacer scroll (evita saltos) */
+  body.cal-busy { overflow: hidden; }
+
+  /* --- Detalles: cada bloque entra al aparecer en pantalla (lo activa main.js con IntersectionObserver) --- */
+  html.rv-on .right-base .rv {
+    opacity: 0;
+    transform: translateY(28px) scale(0.97);
+    transition: opacity 0.6s var(--cal-ease-out), transform 0.75s var(--cal-ease-out);
+    transition-delay: var(--rv-d, 0ms);
+    will-change: opacity, transform;
+  }
+  html.rv-on .right-base .rv.in { opacity: 1; transform: none; will-change: auto; }
+
+  /* etiquetas del programa y cajitas del contador: entran una tras otra */
+  html.rv-on .right-base .fun-box .chips li,
+  html.rv-on .right-base .countdown .cd-unit {
+    opacity: 0;
+    transform: translateY(10px) scale(0.85);
+    transition: opacity 0.4s ease-out, transform 0.5s var(--cal-ease-out);
+  }
+  html.rv-on .right-base .fun-box.in .chips li,
+  html.rv-on .right-base .countdown.in .cd-unit { opacity: 1; transform: none; }
+  html.rv-on .right-base .fun-box.in .chips li:nth-child(1) { transition-delay: 0.28s; }
+  html.rv-on .right-base .fun-box.in .chips li:nth-child(2) { transition-delay: 0.36s; }
+  html.rv-on .right-base .fun-box.in .chips li:nth-child(3) { transition-delay: 0.44s; }
+  html.rv-on .right-base .fun-box.in .chips li:nth-child(4) { transition-delay: 0.52s; }
+  html.rv-on .right-base .countdown.in .cd-unit:nth-child(1) { transition-delay: 0.25s; }
+  html.rv-on .right-base .countdown.in .cd-unit:nth-child(2) { transition-delay: 0.33s; }
+  html.rv-on .right-base .countdown.in .cd-unit:nth-child(3) { transition-delay: 0.41s; }
+  html.rv-on .right-base .countdown.in .cd-unit:nth-child(4) { transition-delay: 0.49s; }
+
+  /* --- Guía "ver detalles" --- */
+  .scroll-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    position: fixed;
+    left: 50%;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    z-index: 50;
+    min-height: 44px;
+    padding: 8px 16px;
+    background: #ffd93d;
+    color: #1e1e1e;
+    border: 3px solid #1e1e1e;
+    box-shadow: 4px 4px 0 #ff4757;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    opacity: 0;
+    visibility: hidden;
+    transform: translate(-50%, 18px);
+    transition: opacity 0.4s ease, transform 0.5s var(--cal-ease-out), visibility 0s linear 0.5s;
+  }
+  .scroll-hint.is-on {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+    transition: opacity 0.4s ease, transform 0.5s var(--cal-ease-out), visibility 0s;
+  }
+  .scroll-hint.is-on:active {
+    box-shadow: 1px 1px 0 #ff4757;
+    transform: translate(calc(-50% + 2px), 2px);
+  }
+  .scroll-hint-arrow { display: inline-block; animation: hint-bob 1s steps(2) infinite; }
 
   @media (prefers-reduced-motion: reduce) {
     .diptico.is-opening .cover-front,
     .diptico.is-opening .cover-front::after,
     .diptico.is-opening .cover-back::before,
+    .diptico.is-opening .cover-back .corner-dot,
+    .diptico.is-opening .cover-back .age-badge,
+    .diptico.is-opening .cover-back .honoree-name,
+    .diptico.is-opening .cover-back .mini-heart,
+    .diptico.is-opening .cover-back .invitation-message,
+    .diptico.is-opening .cover-back .child-note,
+    .diptico.is-opening .cover-back .page-footer-row,
     .diptico.is-opening .right-base,
     .diptico.is-closing .cover-front,
     .diptico.is-closing .cover-front::after,
     .diptico.is-closing .cover-back::before,
-    .diptico.is-closing .right-base { animation: none; }
+    .diptico.is-closing .right-base,
+    .scroll-hint-arrow { animation: none; }
+    .scroll-hint { transition: none; }
   }
 }
 
@@ -450,14 +548,19 @@ a:focus-visible {
 }
 
 @keyframes cal-lift {
-  0%   { transform: rotateX(0deg); opacity: 1; }
-  70%  { opacity: 1; }
-  100% { transform: rotateX(-102deg); opacity: 0; }
+  /* tirón corto hacia ti y se levanta girando sobre las argollas */
+  0%   { transform: rotateX(0deg); opacity: 1; animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1); }
+  11%  { transform: rotateX(4.5deg); opacity: 1; animation-timing-function: cubic-bezier(0.55, 0.05, 0.3, 1); }
+  76%  { transform: rotateX(-84deg); opacity: 1; animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1); }
+  100% { transform: rotateX(-106deg); opacity: 0; }
 }
 
 @keyframes cal-drop {
-  0%   { transform: rotateX(-102deg); opacity: 0; }
-  30%  { opacity: 1; }
+  /* cae, rebota un poco al llegar y se asienta */
+  0%   { transform: rotateX(-106deg); opacity: 0; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  20%  { opacity: 1; }
+  68%  { transform: rotateX(2.8deg); opacity: 1; animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1); }
+  86%  { transform: rotateX(-0.9deg); animation-timing-function: ease-out; }
   100% { transform: rotateX(0deg); opacity: 1; }
 }
 
@@ -471,10 +574,41 @@ a:focus-visible {
   to   { transform: none; opacity: 1; }
 }
 
+@keyframes cal-rise-sm {
+  from { transform: translateY(16px); opacity: 0; }
+  to   { transform: none; opacity: 1; }
+}
+
+@keyframes cal-pop {
+  0%   { transform: scale(0.4); opacity: 0; }
+  60%  { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes cal-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
 @keyframes cal-sink {
   from { transform: none; opacity: 1; }
   to   { transform: translateY(18px); opacity: 0; }
 }
+
+@keyframes hint-bob {
+  0%, 100% { transform: translateY(-2px); }
+  50%      { transform: translateY(3px); }
+}
+
+/* Confeti de apertura (lo crea main.js) */
+.burst-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  overflow: hidden;
+}
+.burst-piece { position: absolute; width: 7px; height: 7px; will-change: transform, opacity; }
 
 /* Fecha y hora: en pantallas angostas van una debajo de la otra */
 @media (max-width: 480px) {
