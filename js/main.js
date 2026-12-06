@@ -87,7 +87,10 @@ function updateMobileLayout(stage) {
 
   const heightFit = (available - fixed) / SCENE_H;
   const scale = Math.max(0.4, Math.min(1, widthFit, heightFit));
-  const coverH = Math.max(Math.ceil(fixed + SCENE_H * scale), available);
+  // Alto natural de la portada + un respiro (máx. 18 %), sin pasarse de la pantalla.
+  // Antes se estiraba siempre a pantalla completa y quedaban huecos grandes arriba y abajo.
+  const naturalCover = Math.ceil(fixed + SCENE_H * scale);
+  const coverH = Math.min(available, Math.ceil(naturalCover * 1.18));
 
   // alto natural de la página de mensaje (sin recorte)
   const prevMin = coverBack.style.minHeight;

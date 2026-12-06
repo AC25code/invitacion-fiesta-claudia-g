@@ -50,6 +50,7 @@
   let seeking = false;         // arrastrando la barra de progreso
   let awaitingGesture = false; // el navegador bloqueó el sonido automático
   let panelShownOnce = false;
+  let resumeOnVisible = false; // sonaba (o quería sonar) cuando la página pasó a segundo plano
   let lastAriaSecond = -1;
   const GESTURE_EVENTS = ['pointerup', 'mousedown', 'touchend', 'keydown', 'click'];
 
@@ -119,7 +120,10 @@
 
   /* ---------- reproducir / pausar ---------- */
   function play() {
+    // En segundo plano (otra pestaña, otra app, pantalla apagada) no debe sonar: queda pendiente
+    if (document.hidden) { resumeOnVisible = true; return; }
     whenReady(() => {
+      if (document.hidden) { resumeOnVisible = true; return; }
       if (audio.currentTime < START_TIME || audio.currentTime >= segEnd) audio.currentTime = START_TIME;
       const attempt = audio.play();
       if (attempt && typeof attempt.catch === 'function') {
@@ -275,6 +279,20 @@
       discBtn.focus({ preventScroll: true });
     }
   });
+
+  /* ---------- segundo plano: si sales de la pestaña o de Chrome, la música se pausa ---------- */
+  function onHidden() {
+    if (!audio.paused) { resumeOnVisible = true; audio.pause(); }
+  }
+
+  function onVisible() {
+    if (!resumeOnVisible) return;
+    resumeOnVisible = false;
+    if (!pausedByUser) play(); // al volver, retoma donde se quedó (salvo que la hayas pausado tú)
+  }
+
+  document.addEventListener('visibilitychange', () => { if (document.hidden) onHidden(); else onVisible(); });
+  window.addEventListener('pagehide', onHidden); // iOS / Safari al cambiar de app o cerrar
 
   /* ---------- controles del sistema (pantalla de bloqueo, teclas multimedia) ---------- */
   if ('mediaSession' in navigator) {
