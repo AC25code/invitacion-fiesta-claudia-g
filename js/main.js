@@ -16,11 +16,11 @@ const SCENE_W = 512;
 const SCENE_H = 375;
 
 // Tiempos de la animación de calendario (deben coincidir con responsive.css)
-const OPEN_MS = 1600;          // portada se levanta (1 s) + el contenido de la primera cara entra en orden
-const EXPAND_DELAY_MS = 500;   // la página de mensaje empieza a crecer cuando la portada ya casi se fue
+const OPEN_MS = 1950;          // volteo (0–1.25 s) + deslizamiento hasta el comienzo (1.1–1.95 s)
+const EXPAND_DELAY_MS = 450;   // la página de mensaje empieza a crecer mientras la hoja se voltea
 const EXPAND_MS = 800;
 const CLOSE_COLLAPSE_MS = 480; // se recoge la página y se desvanecen los detalles
-const CLOSE_MS = 1500;         // + la portada vuelve a caer y se asienta (1 s con 0.5 s de espera)
+const CLOSE_MS = 1650;         // la hoja de arriba se pone de canto y la portada cae y se asienta
 
 const diptico = document.getElementById('diptico');
 const coverFront = document.getElementById('coverFront');
@@ -128,8 +128,8 @@ function scheduleScaleUpdate() {
    Solo en celular y con movimiento permitido. Si algo falla, todo queda visible. */
 const REVEAL_SELECTORS = [
   '.right-base .details-badge', '.right-base .info-row .info-box', '.right-base .location-box',
-  '.right-base .fun-box', '.right-base .countdown', '.right-base .interactive-map-box',
-  '.right-base .page-footer-row'
+  '.right-base .fun-box', '.right-base .countdown', '.right-base .interactive-map-box'
+  // OJO: el pie con "Cerrar portada" NO va aquí; siempre debe verse
 ];
 let revealIO = null;
 
@@ -184,6 +184,13 @@ if (scrollHint) {
   window.addEventListener('scroll', () => { if (window.scrollY > 24) hideScrollHint(); }, { passive: true });
 }
 
+// Red de seguridad: al llegar al final de la página, todo lo que siga oculto aparece
+window.addEventListener('scroll', () => {
+  if (!revealIO) return;
+  const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 6;
+  if (atEnd) document.querySelectorAll('.rv:not(.in)').forEach((el) => { el.classList.add('in'); revealIO.unobserve(el); });
+}, { passive: true });
+
 /* ---------- Confeti de apertura: sale de las argollas hacia arriba y se abre ---------- */
 function burst() {
   if (reducedMotionMQ.matches || !diptico.animate) return;
@@ -216,6 +223,28 @@ function burst() {
     anim.onfinish = () => { if (--alive === 0) layer.remove(); };
   }
   setTimeout(() => layer.remove(), 2600); // red de seguridad
+}
+
+/* ---------- Desplazamiento suave hasta el comienzo ----------
+   El CSS ya desliza la invitación hasta su inicio; esto es la red de seguridad por si el
+   navegador dejó la página más abajo (barra de direcciones, foco, restos de scroll...). */
+let glideRaf = 0;
+function glideToTop() {
+  cancelAnimationFrame(glideRaf);
+  const from = window.scrollY;
+  if (from < 2) return;
+  if (reducedMotionMQ.matches) { window.scrollTo(0, 0); return; }
+  const t0 = performance.now();
+  const dur = Math.min(900, 380 + from * 0.8);
+  const stop = () => cancelAnimationFrame(glideRaf);
+  ['touchstart', 'wheel', 'keydown'].forEach((ev) => window.addEventListener(ev, stop, { once: true, passive: true }));
+  const step = (now) => {
+    const t = Math.min(1, (now - t0) / dur);
+    const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; // easeInOutCubic
+    window.scrollTo(0, from * (1 - e));
+    if (t < 1) glideRaf = requestAnimationFrame(step);
+  };
+  glideRaf = requestAnimationFrame(step);
 }
 
 /* ---------- Estado abierto/cerrado ---------- */
@@ -257,7 +286,7 @@ function openCalendar(animate) {
   coverFront.inert = true;
   document.body.classList.add('book-open', 'cal-busy');
   diptico.classList.add('is-opening');
-  setTimeout(burst, 260); // confeti justo cuando la portada empieza a subir
+  setTimeout(burst, 330); // confeti justo cuando la hoja pasa de canto
 
   // La página de mensaje, recortada al alto de la portada, crece hasta su tamaño natural
   const cs = getComputedStyle(diptico);
@@ -275,6 +304,7 @@ function openCalendar(animate) {
     syncState(true);
     window.scrollTo(0, 0);
     focusWithoutScroll(coverBack);
+    glideToTop();
     armScrollHint();
   }, OPEN_MS);
 }
