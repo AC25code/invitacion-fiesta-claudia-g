@@ -393,6 +393,25 @@ main {
   overflow: hidden;
 }
 
+/* Aviso cuando no hay internet (lo activa main.js con la clase .is-offline) */
+.map-fallback {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  height: 132px;
+  padding: 10px 14px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #2d3436;
+  background: #fffbe0;
+}
+
+.interactive-map-box.is-offline .map-fallback { display: flex; }
+.interactive-map-box.is-offline #explomakMapFrame,
+.interactive-map-box.is-offline .map-shield { display: none; }
+
 #explomakMapFrame {
   display: block;
   width: 100%;

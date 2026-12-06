@@ -16,11 +16,12 @@ const reducedMotionMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
 const SCENE_W = 512;
 const SCENE_H = 375;
 
-// Tiempos de la animación de calendario (deben coincidir con responsive.css)
-const OPEN_GLIDE_DELAY_MS = 800;  // la vista empieza a subir cuando el reverso ya está cayendo
-const OPEN_GLIDE_MS = 1100;       // deslizamiento suave hasta "Mis 22 años"
-const OPEN_MS = 2000;             // giro (0–1.3 s) + deslizamiento (0.8–1.9 s)
-const CLOSE_MS = 1350;            // la hoja se levanta y la portada cae y se asienta
+// Duración del giro de la hoja: se lee de --cal-flip-ms en responsive.css (una sola fuente de verdad)
+const FLIP_MS_FALLBACK = 1800;
+function flipMs() {
+  const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cal-flip-ms'));
+  return v > 0 ? v : FLIP_MS_FALLBACK;
+}
 
 const diptico = document.getElementById('diptico');
 const coverFront = document.getElementById('coverFront');
@@ -286,10 +287,12 @@ function pageHeight(el) {
        [ página del nombre ]  ← reverso de la portada
        ═══ argollas ═══
        [ página de detalles ] ← aquí está la portada, encima
+   La portada y la página del nombre son las dos caras de UNA hoja que gira sobre las argollas.
    Cerrada, la página del nombre no existe en el layout y la portada está arriba del todo.
    Al abrir, la página del nombre entra en el flujo POR ENCIMA de la portada; para que la
    portada no se mueva ni un píxel, se compensa con el scroll (todo en la misma tarea, antes
-   de pintar). Luego la hoja gira, aparece su reverso y la vista se desliza hasta arriba. */
+   de pintar). Luego la hoja se levanta hacia ti, pasa por encima y cae por detrás mientras la
+   vista sube a la vez, así aterriza alineada arriba. Cerrar es el recorrido inverso. */
 function openCalendar(animate) {
   if (!animate) {
     syncState(true);
@@ -298,6 +301,7 @@ function openCalendar(animate) {
     return;
   }
 
+  const ms = flipMs();
   busy = true;
   coverFront.inert = true;
   document.body.classList.add('book-open', 'cal-busy');
@@ -307,10 +311,10 @@ function openCalendar(animate) {
 
   const nameH = pageHeight(coverBack); // alto exacto de la página del nombre ya incluida en el layout
   window.scrollTo(0, nameH);            // la portada queda exactamente donde estaba
-  setTimeout(burst, 330);               // confeti justo cuando la hoja pasa de canto
+  setTimeout(burst, ms * 0.5);          // confeti justo cuando la hoja pasa de canto sobre las argollas
 
-  // Al terminar de girar queda a la vista la página de detalles; la vista sube suave hasta "Mis 22 años"
-  glideScroll(0, { delay: OPEN_GLIDE_DELAY_MS, duration: OPEN_GLIDE_MS });
+  // La vista sube MIENTRAS la hoja gira y termina junto con el aterrizaje
+  glideScroll(0, { delay: ms * 0.04, duration: ms * 0.82 });
 
   phaseTimer = setTimeout(() => {
     clearPhase();
@@ -318,7 +322,7 @@ function openCalendar(animate) {
     window.scrollTo(0, 0);
     focusWithoutScroll(coverBack);
     armScrollHint();
-  }, OPEN_MS);
+  }, ms + 80);
 }
 
 function closeCalendar(animate) {
@@ -330,14 +334,18 @@ function closeCalendar(animate) {
     return;
   }
 
+  const ms = flipMs();
   busy = true;
   document.body.classList.add('cal-busy');
   hideScrollHint();
 
+  // 2) la hoja del nombre se levanta, pasa por encima y cae sobre los detalles (portada);
+  //    la vista baja a la vez hasta el lugar donde queda la portada
   const startClosing = () => {
     syncState(false, true);   // los detalles siguen a la vista debajo de la portada
     coverFront.inert = true;  // mientras anima no recibe toques
     diptico.classList.add('is-closing');
+    glideScroll(pageHeight(coverBack), { delay: ms * 0.04, duration: ms * 0.82 });
     phaseTimer = setTimeout(() => {
       clearPhase();           // vuelve al layout cerrado (sin página del nombre ni detalles)
       stopReveals();
@@ -345,13 +353,13 @@ function closeCalendar(animate) {
       updateResponsiveScale();
       window.scrollTo(0, 0);  // misma tarea: la portada queda justo donde estaba al cerrar
       focusWithoutScroll(openBtn);
-    }, CLOSE_MS);
+    }, ms + 80);
   };
 
-  // 1) la vista baja suave hasta el comienzo de los detalles, que es donde cae la portada
-  const target = pageHeight(coverBack);
-  const dist = Math.abs(window.scrollY - target);
-  glideScroll(target, { duration: Math.min(900, 300 + dist * 0.6), onDone: startClosing });
+  // 1) si estás leyendo los detalles, primero la vista vuelve arriba, a la página del nombre
+  const dist = window.scrollY;
+  if (dist < 4) startClosing();
+  else glideScroll(0, { duration: Math.min(900, 300 + dist * 0.5), onDone: startClosing });
 }
 
 function setBookOpen(open) {
@@ -384,6 +392,21 @@ function setMapActive(active) {
 }
 
 mapShield.addEventListener('click', () => setMapActive(true));
+
+/* Sin internet el mapa de Google no carga: se muestra un aviso y el botón "Abrir en Google Maps".
+   Al volver la conexión, el mapa se recarga solo. */
+const mapFrame = document.getElementById('explomakMapFrame');
+let mapWasOffline = !navigator.onLine;
+
+function syncMapOnline() {
+  const online = navigator.onLine;
+  mapBox.classList.toggle('is-offline', !online);
+  if (online && mapWasOffline && mapFrame) mapFrame.src = mapFrame.src; // reintenta la carga
+  mapWasOffline = !online;
+}
+window.addEventListener('online', syncMapOnline);
+window.addEventListener('offline', syncMapOnline);
+syncMapOnline();
 
 document.addEventListener('pointerdown', (e) => {
   if (mapBox.classList.contains('is-active') && !mapBox.contains(e.target)) {

@@ -4,15 +4,24 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#161822">
+  <!-- Invitación privada: que Google y otros buscadores no la indexen -->
+  <meta name="robots" content="noindex, nofollow">
   <title>Invitación 22 Años - Claudia Alejandra Gonzales Casimiro</title>
   <meta name="description" content="Estás invitado/a a mi cumpleaños número 22: domingo 27 de diciembre de 2026, 5:00 p. m., en Oquendo. ¡Habrá juegos, comida, piñata y cena!">
   <meta property="og:title" content="¡Te invito a mi cumpleaños número 22!">
   <meta property="og:description" content="Domingo 27 de diciembre de 2026 · 5:00 p. m. · Juegos, comida, piñata y cena.">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_PE">
-  <!-- Al publicar la invitación, agrega la imagen de vista previa para WhatsApp (URL absoluta):
-       <meta property="og:image" content="https://TU-DOMINIO/assets/img/vista-previa.jpg">
-       <meta property="og:url" content="https://TU-DOMINIO/"> -->
+  <!-- VISTA PREVIA EN WHATSAPP: al publicar, borra los comentarios de las 6 líneas de abajo y pon tu dominio.
+       Necesitas una imagen de 1200×630 px en assets/img/vista-previa.jpg y la URL ABSOLUTA (https://...).
+       Sin esto el enlace se comparte sin imagen.
+  <meta property="og:image" content="https://TU-DOMINIO/assets/img/vista-previa.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Invitación al cumpleaños 22 de Claudia">
+  <meta property="og:url" content="https://TU-DOMINIO/">
+  <meta name="twitter:card" content="summary_large_image">
+  -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎂%3C/text%3E%3C/svg%3E">
 
   <link rel="stylesheet" href="css/styles.css">
@@ -86,6 +95,9 @@
           </section>
 
           <div class="interactive-map-box" id="mapBox">
+            <div class="map-fallback" aria-live="polite">
+              <span>📡 Sin conexión: no se puede mostrar el mapa.<br>Usa el botón «Abrir en Google Maps».</span>
+            </div>
             <button class="map-shield" id="mapShield" type="button" aria-label="Activar el mapa para moverlo con el dedo"></button>
             <iframe
               id="explomakMapFrame"
@@ -226,8 +238,8 @@
 
         <div class="track-progress">
           <span class="time" id="timeNow">0:00</span>
-          <input type="range" id="seekBar" min="0" max="171" step="1" value="0" aria-label="Posición de la canción">
-          <span class="time" id="timeTotal">2:51</span>
+          <input type="range" id="seekBar" min="0" max="100" step="1" value="0" aria-label="Posición de la canción">
+          <span class="time" id="timeTotal">0:00</span>
         </div>
 
         <div class="track-controls">

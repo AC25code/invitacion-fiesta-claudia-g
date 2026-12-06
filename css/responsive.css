@@ -77,6 +77,11 @@ a:focus-visible {
     --cal-ease-drop: cubic-bezier(0.4, 0, 0.2, 1);
     --cal-ease-out:  cubic-bezier(0.22, 1, 0.36, 1);
     --cal-ease-glide: cubic-bezier(0.45, 0, 0.2, 1);   /* arranca suave y frena suave */
+
+    /* Duración del giro de la hoja (abrir y cerrar). main.js la lee de aquí: cámbiala solo aquí.
+       Debe escribirse en milisegundos (ms). */
+    --cal-flip-ms: 1800ms;
+    --cal-half-ms: 900ms;   /* la mitad exacta: la hoja pasa de canto */
   }
 
   body {
@@ -337,6 +342,7 @@ a:focus-visible {
   }
 
   #explomakMapFrame { height: var(--map-h); }
+  .map-fallback { height: var(--map-h); font-size: 13px; }
 
   /* Capa que evita que el dedo "quede atrapado" en el mapa al hacer scroll */
   .map-shield {
@@ -404,51 +410,54 @@ a:focus-visible {
   }
 
   /* =====================================================================
-     ANIMACIÓN DE CALENDARIO DE MESA  (los tiempos deben coincidir con js/main.js)
+     ANIMACIÓN DE CALENDARIO DE MESA  (la duración está en --cal-flip-ms, arriba)
 
      Estructura final (de arriba abajo):  [página del nombre] ═argollas═ [página de detalles]
-     La portada está sobre la página de detalles; su reverso ES la página del nombre.
+     La portada y la página del nombre son LAS DOS CARAS DE UNA SOLA HOJA, sujeta a las argollas.
 
-     ABRIR  (≈2 s)
-       0.00–0.70 s  el borde de abajo de la portada sube y la hoja gira sobre las argollas;
-                    debajo va apareciendo la página de detalles (la del mapa)
-       0.68–1.30 s  la hoja pasa de canto y su REVERSO (la página del nombre) cae girando por arriba
-       0.80–1.90 s  la vista se desliza suave hacia arriba hasta que entra "MIS 22 AÑOS"
-       después      los detalles aparecen escalonados al hacer scroll; sale la guía "ver detalles"
-     CERRAR (≈2 s): el camino inverso (la vista baja, la hoja se levanta y la portada cae)
+     ABRIR  (1.8 s)
+       La hoja se levanta hacia ti (el borde de abajo sube), pasa de canto por encima de las
+       argollas y cae por detrás. Su reverso ("Mis 22 años") se ve girar durante todo el
+       recorrido. A la vez la vista sube (main.js) para que la hoja aterrice alineada arriba.
+     CERRAR (1.8 s): el camino exacto a la inversa.
+
+     Cómo se logra: portada y reverso giran sobre el MISMO eje (las argollas) con el mismo
+     reloj. La portada gira de 0° a 180°; el reverso, de -180° a 0° (están desfasados 180°
+     porque son caras opuestas). En 90° (a mitad: 50 %) se intercambian.
      ===================================================================== */
 
-  /* --- ABRIR --- */
-  /* fase A: la portada se levanta hasta quedar de canto (90°) */
+  /* --- ABRIR: una sola hoja que da la vuelta sobre las argollas --- */
   .diptico.is-opening .cover-front {
     will-change: transform;
-    animation: cal-lift 0.7s both;
+    animation: cal-flip-front-open var(--cal-flip-ms) linear both;
   }
-  .diptico.is-opening .cover-front::after { animation: cal-shade-in 0.7s var(--cal-ease-lift) both; }
+  /* la hoja se oscurece al levantarse y se aclara al asentarse */
+  .diptico.is-opening .cover-front::after { animation: cal-shade-in var(--cal-half-ms) ease-in both; }
 
-  /* fase B: el reverso (página del nombre) cae girando y queda colgando arriba */
   .diptico.is-opening .cover-back {
     will-change: transform;
-    animation: cal-leaf-fall 0.62s 0.68s both;
+    animation: cal-flip-back-open var(--cal-flip-ms) linear both;
   }
-  .diptico.is-opening .cover-back::before { animation: cal-shade-out 0.62s ease 0.68s both; }
+  .diptico.is-opening .cover-back::before { animation: cal-shade-out var(--cal-half-ms) ease-out var(--cal-half-ms) both; }
 
-  /* los detalles ya están debajo de la portada: solo se "revelan" al levantarse */
+  /* los detalles ya están debajo de la portada: se revelan al levantarse */
   .diptico.is-opening .right-base { animation: cal-details-in 0.45s ease 0.1s both; }
 
-  /* --- CERRAR: la hoja de arriba se levanta hasta quedar de canto y la portada cae sobre los detalles --- */
+  /* --- CERRAR: el recorrido inverso --- */
   .diptico.is-closing .cover-back {
     will-change: transform;
-    animation: cal-leaf-rise 0.5s var(--cal-ease-drop) both;
+    animation: cal-flip-back-close var(--cal-flip-ms) linear both;
   }
-  .diptico.is-closing .cover-back::before { animation: cal-shade-in 0.5s ease both; }
+  .diptico.is-closing .cover-back::before { animation: cal-shade-in var(--cal-half-ms) ease-in both; }
 
   .diptico.is-closing .cover-front {
     will-change: transform;
-    animation: cal-drop 0.8s 0.48s both;
+    animation: cal-flip-front-close var(--cal-flip-ms) linear both;
   }
-  .diptico.is-closing .cover-front::after { animation: cal-shade-out 0.8s var(--cal-ease-drop) 0.48s both; }
-  .diptico.is-closing .right-base { animation: cal-details-out 0.4s ease 0.9s both; }
+  .diptico.is-closing .cover-front::after { animation: cal-shade-out var(--cal-half-ms) ease-out var(--cal-half-ms) both; }
+
+  /* los detalles que quedan fuera de la portada se desvanecen justo antes de que ella los cubra */
+  .diptico.is-closing .right-base { animation: cal-details-out 0.35s ease 1.05s both; }
 
   /* Durante la animación no se puede hacer scroll con el dedo (evita saltos) */
   body.cal-busy { overflow: hidden; }
@@ -550,36 +559,53 @@ a:focus-visible {
   main { max-width: 560px; }
 }
 
-@keyframes cal-lift {
-  /* fase A: un pequeño tirón hacia ti y el borde de abajo sube hasta quedar de canto */
-  0%   { transform: perspective(1600px) rotateX(0deg); visibility: visible; animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1); }
-  12%  { transform: perspective(1600px) rotateX(3.5deg); animation-timing-function: cubic-bezier(0.5, 0.1, 0.8, 0.7); }
-  99%  { transform: perspective(1600px) rotateX(-89deg); visibility: visible; }
-  100% { transform: perspective(1600px) rotateX(-90deg); visibility: hidden; }
+/* =====================================================================
+   GIRO DE LA HOJA (una hoja, dos caras)
+   θ = ángulo de la hoja sobre las argollas. La portada usa θ; el reverso usa θ - 180°.
+   θ: 0° (cerrada) → 90° (de canto, a mitad) → 180° (caída por detrás, arriba).
+   rotateX positivo = el borde de abajo viene hacia ti y sube: la hoja se levanta hacia ti.
+   En 50 % la portada se oculta y el reverso aparece, justo cuando ambos están de canto.
+   Los porcentajes y las curvas de cada tramo son idénticos en portada y reverso: así
+   siempre forman una sola hoja rígida.
+   ===================================================================== */
+
+@keyframes cal-flip-front-open {
+  /* tirón suave hacia atrás, aceleración hasta quedar de canto */
+  0%     { transform: perspective(2200px) rotateX(0deg);   visibility: visible; animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1); }
+  10%    { transform: perspective(2200px) rotateX(-5deg);  animation-timing-function: cubic-bezier(0.45, 0, 0.85, 0.6); }
+  50%    { transform: perspective(2200px) rotateX(90deg);  visibility: visible; }
+  50.01% { transform: perspective(2200px) rotateX(90deg);  visibility: hidden; }
+  100%   { transform: perspective(2200px) rotateX(180deg); visibility: hidden; }
 }
 
-@keyframes cal-leaf-fall {
-  /* fase B: el reverso aparece de canto sobre las argollas, cae girando y rebota un poco al asentarse */
-  0%   { transform: perspective(1600px) rotateX(90deg); visibility: hidden; animation-timing-function: cubic-bezier(0.2, 0.5, 0.5, 1); }
-  0.1% { visibility: visible; }
-  72%  { transform: perspective(1600px) rotateX(-4deg); visibility: visible; animation-timing-function: ease-in-out; }
-  100% { transform: perspective(1600px) rotateX(0deg); visibility: visible; }
+@keyframes cal-flip-back-open {
+  /* el reverso nace pegado a la espalda de la portada y se va mostrando mientras gira */
+  0%     { transform: perspective(2200px) rotateX(-180deg); visibility: hidden; animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1); }
+  10%    { transform: perspective(2200px) rotateX(-185deg); visibility: hidden; animation-timing-function: cubic-bezier(0.45, 0, 0.85, 0.6); }
+  50%    { transform: perspective(2200px) rotateX(-90deg);  visibility: hidden; }
+  50.01% { transform: perspective(2200px) rotateX(-90deg);  visibility: visible; animation-timing-function: cubic-bezier(0.15, 0.4, 0.45, 1); }
+  78%    { transform: perspective(2200px) rotateX(4deg);    visibility: visible; animation-timing-function: ease-in-out; }
+  90%    { transform: perspective(2200px) rotateX(-2deg);   visibility: visible; animation-timing-function: ease-out; }
+  100%   { transform: perspective(2200px) rotateX(0deg);    visibility: visible; }
 }
 
-@keyframes cal-leaf-rise {
-  /* al cerrar: la hoja colgando se levanta de nuevo hasta quedar de canto */
-  0%   { transform: perspective(1600px) rotateX(0deg); visibility: visible; animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6); }
-  99%  { transform: perspective(1600px) rotateX(89deg); visibility: visible; }
-  100% { transform: perspective(1600px) rotateX(90deg); visibility: hidden; }
+@keyframes cal-flip-front-close {
+  /* la hoja vuelve: llega de atrás, pasa de canto y cae sobre los detalles con un pequeño rebote */
+  0%     { transform: perspective(2200px) rotateX(180deg); visibility: hidden; animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1); }
+  49.99% { transform: perspective(2200px) rotateX(90deg);  visibility: hidden; }
+  50%    { transform: perspective(2200px) rotateX(90deg);  visibility: visible; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  72%    { transform: perspective(2200px) rotateX(0deg);   visibility: visible; animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1); }
+  84%    { transform: perspective(2200px) rotateX(3deg);   visibility: visible; animation-timing-function: ease-in; }
+  100%   { transform: perspective(2200px) rotateX(0deg);   visibility: visible; }
 }
 
-@keyframes cal-drop {
-  /* la portada cae, rebota un poco al llegar y se asienta */
-  0%   { transform: perspective(1600px) rotateX(-90deg); visibility: hidden; animation-timing-function: cubic-bezier(0.4, 0, 0.9, 0.6); }
-  0.1% { visibility: visible; }
-  66%  { transform: perspective(1600px) rotateX(2.6deg); visibility: visible; animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1); }
-  85%  { transform: perspective(1600px) rotateX(-0.8deg); animation-timing-function: ease-out; }
-  100% { transform: perspective(1600px) rotateX(0deg); visibility: visible; }
+@keyframes cal-flip-back-close {
+  0%     { transform: perspective(2200px) rotateX(0deg);    visibility: visible; animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1); }
+  49.99% { transform: perspective(2200px) rotateX(-90deg);  visibility: visible; }
+  50%    { transform: perspective(2200px) rotateX(-90deg);  visibility: hidden; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  72%    { transform: perspective(2200px) rotateX(-180deg); visibility: hidden; animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1); }
+  84%    { transform: perspective(2200px) rotateX(-177deg); visibility: hidden; animation-timing-function: ease-in; }
+  100%   { transform: perspective(2200px) rotateX(-180deg); visibility: hidden; }
 }
 
 @keyframes cal-shade-in  { from { opacity: 0; } to { opacity: 1; } }
