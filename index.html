@@ -3,12 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#161822">
   <title>Invitación 22 Años - Claudia Alejandra Gonzales Casimiro</title>
   <style>
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
     }
 
     body {
@@ -352,9 +358,11 @@
       padding: 2px 6px;
     }
 
-    .gmaps-link:hover {
-      background: #48dbfb;
-      color: #1e1e1e;
+    @media (hover: hover) and (pointer: fine) {
+      .gmaps-link:hover {
+        background: #48dbfb;
+        color: #1e1e1e;
+      }
     }
 
     .page-footer-row {
@@ -388,9 +396,11 @@
       transition: transform 0.25s ease, opacity 0.25s ease, background 0.2s ease;
     }
 
-    .open-edge-tab:hover {
-      background: #ff6b81;
-      transform: translateY(-50%) translateX(4px);
+    @media (hover: hover) and (pointer: fine) {
+      .open-edge-tab:hover {
+        background: #ff6b81;
+        transform: translateY(-50%) translateX(4px);
+      }
     }
 
     .diptico.is-open .open-edge-tab {
@@ -411,9 +421,11 @@
       transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
 
-    .close-btn:hover {
-      transform: translate(-2px, -2px);
-      box-shadow: 5px 5px 0 #ff4757;
+    @media (hover: hover) and (pointer: fine) {
+      .close-btn:hover {
+        transform: translate(-2px, -2px);
+        box-shadow: 5px 5px 0 #ff4757;
+      }
     }
 
     /* --- TÍTULO PORTADA UNIFICADO CON LETRAS BAILANDO --- */
@@ -2212,15 +2224,315 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    @media (max-width: 640px) {
+    /* --- ACCESIBILIDAD GLOBAL --- */
+    button:focus-visible,
+    a:focus-visible {
+      outline: 3px solid #0984e3;
+      outline-offset: 3px;
+    }
+
+    .map-shield { display: none; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .px-confetti { display: none; }
+      .dance-letter,
+      .title-banner .accent-h { animation: none; }
+    }
+
+    /* =====================================================================
+       MÓVIL (320px – 767px) y teléfonos en horizontal
+       Debe coincidir con MOBILE_QUERY del script.
+       Cerrado: portada. Abierto: dos páginas apiladas (mensaje + detalles)
+       con scroll vertical, en lugar de dos páginas lado a lado.
+       ===================================================================== */
+    @media (max-width: 767.98px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+
       body {
-        padding: 8px;
+        display: flex;
+        padding: 14px;
+        overflow-x: hidden;
+        overflow-y: auto;
+        align-items: flex-start;
       }
+
+      .viewport-stage {
+        width: 100%;
+        max-width: 480px;
+        height: auto;
+        margin: auto;
+        perspective: none;
+        transform: none;
+        transition: none;
+      }
+
+      .diptico,
+      .diptico.is-open {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        height: auto;
+        transform: none;
+        transform-style: flat;
+        transition: none;
+      }
+
+      /* La hoja deja de ser 3D: sus dos caras pasan a ser bloques del flujo */
+      .folding-leaf,
+      .diptico.is-open .folding-leaf {
+        display: contents;
+        transform: none;
+        transition: none;
+      }
+
+      /* Sombra de mesa: un desplazamiento fijo y pequeño */
+      .table-shadow,
+      .diptico.is-open .table-shadow {
+        top: 8px;
+        left: 8px;
+        width: 100%;
+        height: 100%;
+        z-index: -1;
+        transition: none;
+      }
+
+      /* ---------- Portada ---------- */
+      .cover-front {
+        position: relative;
+        inset: auto;
+        transform: none;
+        width: 100%;
+        gap: 10px;
+        padding: 16px 10px 14px;
+        justify-content: flex-start;
+        z-index: 1;
+        transform-origin: center top;
+        backface-visibility: visible;
+        -webkit-backface-visibility: visible;
+      }
+
+      .cover-front::after { display: none; }
+
+      .diptico.is-open .cover-front { display: none; }
+
+      .title-banner {
+        margin-top: 2px;
+        font-size: clamp(24px, 8.6vw, 40px);
+        font-size: clamp(22px, min(8.6vw, 7.5dvh), 40px);
+        letter-spacing: 1px;
+        text-align: center;
+      }
+
+      .dance-space { width: 0.26em; }
+
+      /* La escena pixel-art mide 512×375: se escala con JS (--scene-scale)
+         y se compensa el hueco que deja el transform con un margen negativo */
+      .scene {
+        flex: none;
+        transform: scale(var(--scene-scale, 1));
+        transform-origin: top center;
+        align-self: center;
+        margin: 0 0 calc(375px * (var(--scene-scale, 1) - 1));
+      }
+
+      /* Botón de abrir: de pestaña vertical lateral a botón ancho inferior */
       .open-edge-tab {
-        padding: 20px 13px;
+        position: static;
+        right: auto;
+        transform: none;
+        writing-mode: horizontal-tb;
+        width: 100%;
+        min-height: 48px;
+        padding: 12px 16px;
+        font-size: 15px;
+        letter-spacing: 0.5px;
+        box-shadow: 4px 4px 0 #1e1e1e;
+        transition: none;
+        z-index: auto;
+      }
+
+      .open-edge-tab:active,
+      .close-btn:active {
+        transform: translate(2px, 2px);
+        box-shadow: 1px 1px 0 #1e1e1e;
+      }
+
+      .close-btn:active { box-shadow: 1px 1px 0 #ff4757; }
+
+      /* ---------- Páginas interiores apiladas ---------- */
+      .cover-back,
+      .right-base {
+        position: relative;
+        inset: auto;
+        display: none;
+        width: 100%;
+        padding: 12px;
+        transform: none;
+        backface-visibility: visible;
+        -webkit-backface-visibility: visible;
+        transform-origin: center top;
+      }
+
+      .diptico.is-open .cover-back,
+      .diptico.is-open .right-base { display: flex; }
+
+      .cover-back {
+        order: 1;
+        z-index: 1;
+        border-right: 6px solid #1e1e1e;
+        border-bottom: 3px dashed #cfd6de;
+        box-shadow: inset 0 -18px 24px -18px rgba(0, 0, 0, 0.25);
+      }
+
+      .right-base {
+        order: 2;
+        z-index: 2;
+        border-left: 6px solid #1e1e1e;
+        border-top: 3px solid #1e1e1e;
+        box-shadow: inset 0 18px 24px -18px rgba(0, 0, 0, 0.25);
+      }
+
+      .page-frame {
+        flex: none;
+        padding: 16px 12px;
+        gap: 14px;
+      }
+
+      .left-header { margin-top: 2px; }
+
+      .age-badge { max-width: 100%; }
+
+      .honoree-name {
+        font-size: clamp(17px, 5.6vw, 22px);
+        overflow-wrap: anywhere;
+      }
+
+      .invitation-message {
         font-size: 14px;
+        padding: 14px 12px;
+        overflow-wrap: anywhere;
+      }
+
+      .details-badge {
+        max-width: 100%;
+        font-size: 12px;
+      }
+
+      .info-cards { margin: 0; }
+      .info-label { font-size: 11.5px; }
+      .info-value { font-size: 14px; overflow-wrap: anywhere; }
+      .info-sub { font-size: 12px; }
+
+      /* ---------- Mapa ---------- */
+      .interactive-map-box {
+        --map-h: clamp(180px, 52vw, 260px);
+        position: relative;
+      }
+
+      #explomakMapFrame { height: var(--map-h); }
+
+      /* Capa que evita que el dedo "quede atrapado" en el mapa al hacer scroll */
+      .map-shield {
+        display: flex;
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: var(--map-h);
+        align-items: flex-end;
+        justify-content: center;
+        padding: 0 0 10px;
+        background: transparent;
+        border: 0;
+        font-family: inherit;
+        cursor: pointer;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .map-shield::after {
+        content: '☝ TOCA PARA MOVER EL MAPA';
+        background: #ffd93d;
+        color: #1e1e1e;
+        border: 3px solid #1e1e1e;
+        box-shadow: 3px 3px 0 #1e1e1e;
+        padding: 6px 10px;
+        font-size: 11px;
+        font-weight: 900;
+        letter-spacing: 0.5px;
+        max-width: calc(100% - 16px);
+      }
+
+      .interactive-map-box.is-active .map-shield { display: none; }
+
+      .map-bar {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        font-size: 11px;
+        padding: 4px 8px;
+        row-gap: 0;
+      }
+
+      .map-bar-title { flex: 1 1 8rem; min-width: 0; }
+
+      .gmaps-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 12px;
+      }
+
+      /* ---------- Pie de página y botón de cerrar ---------- */
+      .page-footer-row {
+        flex-wrap: wrap;
+        gap: 8px 12px;
+        font-size: 12px;
+        margin-top: 0;
+      }
+
+      .close-btn {
+        min-height: 44px;
+        padding: 10px 14px;
+        font-size: 13px;
+      }
+
+      /* ---------- Transiciones de pasar página ---------- */
+      .diptico.is-flipping-out .cover-front {
+        animation: m-cover-out 0.42s cubic-bezier(0.5, 0, 0.75, 0.4) forwards;
+      }
+
+      .diptico.is-flipping-in .cover-front {
+        animation: m-cover-in 0.42s cubic-bezier(0.25, 0.6, 0.3, 1) both;
+      }
+
+      .diptico.is-open .cover-back {
+        animation: m-page-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+
+      .diptico.is-open .right-base {
+        animation: m-page-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .diptico.is-flipping-out .cover-front,
+        .diptico.is-flipping-in .cover-front,
+        .diptico.is-open .cover-back,
+        .diptico.is-open .right-base { animation: none; }
       }
     }
+
+    @keyframes m-cover-out {
+      from { transform: perspective(900px) rotateX(0deg); opacity: 1; }
+      to   { transform: perspective(900px) rotateX(-88deg); opacity: 0; }
+    }
+
+    @keyframes m-cover-in {
+      from { transform: perspective(900px) rotateX(-88deg); opacity: 0; }
+      to   { transform: perspective(900px) rotateX(0deg); opacity: 1; }
+    }
+
+    @keyframes m-page-in {
+      from { transform: perspective(900px) rotateX(-32deg); opacity: 0; }
+      to   { transform: none; opacity: 1; }
     }
   </style>
 </head>
@@ -2233,7 +2545,7 @@
       <div class="table-shadow"></div>
 
       <!-- CARA DERECHA FIJA: FECHA, DIRECCIÓN Y MAPA INTERACTIVO -->
-      <div class="right-base">
+      <div class="right-base" id="rightBase">
         <div class="page-frame">
           <div class="corner-dot c-tl"></div>
           <div class="corner-dot c-tr"></div>
@@ -2257,7 +2569,8 @@
             </div>
           </div>
 
-          <div class="interactive-map-box">
+          <div class="interactive-map-box" id="mapBox">
+            <button class="map-shield" id="mapShield" type="button" aria-label="Activar el mapa para moverlo con el dedo"></button>
             <iframe
               id="explomakMapFrame"
               title="Ubicación Local Explomak - Oquendo"
@@ -2273,7 +2586,7 @@
           </div>
 
           <div class="page-footer-row">
-            <button class="close-btn" type="button" onclick="setBookOpen(false)">◄ CERRAR PORTADA</button>
+            <button class="close-btn" id="closeBtn" type="button" aria-controls="diptico" aria-expanded="false" onclick="setBookOpen(false)">◄ CERRAR PORTADA</button>
             <span>¡TE ESPERO!</span>
           </div>
         </div>
@@ -2282,15 +2595,11 @@
       <!-- HOJA ABATIBLE (PORTADA + REVERSO CARA IZQUIERDA) -->
       <div class="folding-leaf">
         <!-- FRENTE: PORTADA CON ANIMACIÓN PIXEL ART -->
-        <div class="cover-front">
-          <button class="open-edge-tab" type="button" onclick="setBookOpen(true)">
-            ► ABRIR INVITACIÓN
-          </button>
-
-          <div class="title-banner" aria-label="Happy Birthday Claudia">
-            <div class="title-line"><span class="dance-letter accent-h" style="animation-delay: 0.0s">H</span><span class="dance-letter" style="animation-delay: 0.07s">a</span><span class="dance-letter" style="animation-delay: 0.14s">p</span><span class="dance-letter" style="animation-delay: 0.21s">p</span><span class="dance-letter" style="animation-delay: 0.28s">y</span><span class="dance-space"> </span><span class="dance-letter accent-b" style="animation-delay: 0.35s">B</span><span class="dance-letter" style="animation-delay: 0.42s">i</span><span class="dance-letter" style="animation-delay: 0.49s">r</span><span class="dance-letter" style="animation-delay: 0.56s">t</span><span class="dance-letter" style="animation-delay: 0.63s">h</span><span class="dance-letter" style="animation-delay: 0.7s">d</span><span class="dance-letter" style="animation-delay: 0.77s">a</span><span class="dance-letter" style="animation-delay: 0.84s">y</span></div>
-            <div class="title-line"><span class="dance-letter accent-c" style="animation-delay: 0.35s">C</span><span class="dance-letter" style="animation-delay: 0.43s">l</span><span class="dance-letter" style="animation-delay: 0.51s">a</span><span class="dance-letter" style="animation-delay: 0.59s">u</span><span class="dance-letter" style="animation-delay: 0.67s">d</span><span class="dance-letter" style="animation-delay: 0.75s">i</span><span class="dance-letter" style="animation-delay: 0.83s">a</span></div>
-          </div>
+        <div class="cover-front" id="coverFront">
+          <h1 class="title-banner" aria-label="Happy Birthday Claudia">
+            <span class="title-line"><span class="dance-letter accent-h" style="animation-delay: 0.0s">H</span><span class="dance-letter" style="animation-delay: 0.07s">a</span><span class="dance-letter" style="animation-delay: 0.14s">p</span><span class="dance-letter" style="animation-delay: 0.21s">p</span><span class="dance-letter" style="animation-delay: 0.28s">y</span><span class="dance-space"> </span><span class="dance-letter accent-b" style="animation-delay: 0.35s">B</span><span class="dance-letter" style="animation-delay: 0.42s">i</span><span class="dance-letter" style="animation-delay: 0.49s">r</span><span class="dance-letter" style="animation-delay: 0.56s">t</span><span class="dance-letter" style="animation-delay: 0.63s">h</span><span class="dance-letter" style="animation-delay: 0.7s">d</span><span class="dance-letter" style="animation-delay: 0.77s">a</span><span class="dance-letter" style="animation-delay: 0.84s">y</span></span>
+            <span class="title-line"><span class="dance-letter accent-c" style="animation-delay: 0.35s">C</span><span class="dance-letter" style="animation-delay: 0.43s">l</span><span class="dance-letter" style="animation-delay: 0.51s">a</span><span class="dance-letter" style="animation-delay: 0.59s">u</span><span class="dance-letter" style="animation-delay: 0.67s">d</span><span class="dance-letter" style="animation-delay: 0.75s">i</span><span class="dance-letter" style="animation-delay: 0.83s">a</span></span>
+          </h1>
 
           <div class="scene">
             <div class="snoopy-wrap">
@@ -2334,10 +2643,14 @@
               <div class="woodstock-sprite"></div>
             </div>
           </div>
+
+          <button class="open-edge-tab" id="openBtn" type="button" aria-controls="diptico" aria-expanded="false" onclick="setBookOpen(true)">
+            ► ABRIR INVITACIÓN
+          </button>
         </div>
 
         <!-- REVERSO: CARA IZQUIERDA (NOMBRE, 22 AÑOS Y DEDICATORIA) -->
-        <div class="cover-back">
+        <div class="cover-back" id="coverBack" tabindex="-1">
           <div class="page-frame">
             <div class="corner-dot c-tl"></div>
             <div class="corner-dot c-tr"></div>
@@ -2372,12 +2685,34 @@
   </div>
 
   <script>
+    // Debe coincidir con el @media del CSS (móvil 320–767px y teléfonos en horizontal)
+    const MOBILE_QUERY = '(max-width: 767.98px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse)';
+    const mobileMQ = window.matchMedia(MOBILE_QUERY);
+    const reducedMotionMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    const SCENE_W = 512;
+    const SCENE_H = 375;
+    const FLIP_MS = 420;
+
+    const diptico = document.getElementById('diptico');
+    const coverFront = document.getElementById('coverFront');
+    const coverBack = document.getElementById('coverBack');
+    const rightBase = document.getElementById('rightBase');
+    const openBtn = document.getElementById('openBtn');
+    const closeBtn = document.getElementById('closeBtn');
+    const mapBox = document.getElementById('mapBox');
+    const mapShield = document.getElementById('mapShield');
+
     let isCurrentlyOpen = false;
+    let flipTimer = null;
+    let rafId = 0;
 
-    function updateResponsiveScale() {
-      const stage = document.querySelector('.viewport-stage');
-      if (!stage) return;
+    function isMobileLayout() {
+      return mobileMQ.matches;
+    }
 
+    /* ---------- Escala: escritorio/tablet = todo el libro; móvil = solo la escena de la portada ---------- */
+    function updateDesktopScale(stage) {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
 
@@ -2392,27 +2727,148 @@
       stage.style.transform = `scale(${scale.toFixed(4)})`;
     }
 
-    function setBookOpen(open) {
-      isCurrentlyOpen = open;
-      const diptico = document.getElementById('diptico');
-      if (open) {
-        diptico.classList.add('is-open');
-      } else {
-        diptico.classList.remove('is-open');
-      }
-      updateResponsiveScale();
+    function updateMobileCoverScale(stage) {
+      stage.style.transform = 'none';
+      if (diptico.classList.contains('is-open') || diptico.classList.contains('is-flipping-out')) return;
+
+      const cs = getComputedStyle(coverFront);
+      const innerW = coverFront.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const widthFit = innerW / SCENE_W;
+
+      // 1) ajusta al ancho disponible
+      diptico.style.setProperty('--scene-scale', widthFit.toFixed(4));
+
+      // 2) si aún no cabe en alto (teléfono en horizontal), reduce un poco más
+      const bs = getComputedStyle(document.body);
+      const verticalPadding = parseFloat(bs.paddingTop) + parseFloat(bs.paddingBottom);
+      const fixedHeight = coverFront.offsetHeight - SCENE_H * widthFit;
+      const heightFit = (window.innerHeight - verticalPadding - fixedHeight) / SCENE_H;
+
+      const scale = Math.max(0.4, Math.min(1, widthFit, heightFit));
+      diptico.style.setProperty('--scene-scale', scale.toFixed(4));
     }
 
-    window.addEventListener('resize', updateResponsiveScale);
+    function updateResponsiveScale() {
+      const stage = document.querySelector('.viewport-stage');
+      if (!stage) return;
+
+      if (isMobileLayout()) {
+        updateMobileCoverScale(stage);
+      } else {
+        diptico.style.removeProperty('--scene-scale');
+        updateDesktopScale(stage);
+      }
+    }
+
+    function scheduleScaleUpdate() {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(updateResponsiveScale);
+    }
+
+    /* ---------- Estado abierto/cerrado ---------- */
+    function syncState(open) {
+      diptico.classList.toggle('is-open', open);
+      // Lo que no se ve no debe poder enfocarse con teclado ni lector de pantalla
+      coverFront.inert = open;
+      coverBack.inert = !open;
+      rightBase.inert = !open;
+      openBtn.setAttribute('aria-expanded', String(open));
+      closeBtn.setAttribute('aria-expanded', String(open));
+    }
+
+    function clearFlip() {
+      clearTimeout(flipTimer);
+      flipTimer = null;
+      diptico.classList.remove('is-flipping-out', 'is-flipping-in');
+    }
+
+    function focusWithoutScroll(el) {
+      if (el) el.focus({ preventScroll: true });
+    }
+
+    function setBookOpen(open) {
+      if (open === isCurrentlyOpen && !flipTimer) return;
+      isCurrentlyOpen = open;
+      clearFlip();
+      if (!open) setMapActive(false);
+
+      if (!isMobileLayout()) {
+        // Escritorio: comportamiento original (animación 3D por CSS)
+        syncState(open);
+        updateResponsiveScale();
+        focusWithoutScroll(open ? closeBtn : openBtn);
+        return;
+      }
+
+      const animate = !reducedMotionMQ.matches;
+
+      if (open) {
+        const reveal = () => {
+          clearFlip();
+          syncState(true);
+          window.scrollTo(0, 0);
+          focusWithoutScroll(coverBack);
+        };
+        if (animate) {
+          diptico.classList.add('is-flipping-out');
+          flipTimer = setTimeout(reveal, FLIP_MS);
+        } else {
+          reveal();
+        }
+      } else {
+        syncState(false);
+        updateResponsiveScale();
+        window.scrollTo(0, 0);
+        if (animate) {
+          diptico.classList.add('is-flipping-in');
+          flipTimer = setTimeout(clearFlip, FLIP_MS);
+        }
+        focusWithoutScroll(openBtn);
+      }
+    }
+    window.setBookOpen = setBookOpen;
+
+    /* ---------- Mapa: en táctil se activa con un toque para no bloquear el scroll ---------- */
+    function setMapActive(active) {
+      mapBox.classList.toggle('is-active', active);
+    }
+
+    mapShield.addEventListener('click', () => setMapActive(true));
+
+    document.addEventListener('pointerdown', (e) => {
+      if (mapBox.classList.contains('is-active') && !mapBox.contains(e.target)) {
+        setMapActive(false);
+      }
+    });
+
+    /* ---------- Eventos de tamaño / orientación ---------- */
+    window.addEventListener('resize', scheduleScaleUpdate);
+    window.addEventListener('load', scheduleScaleUpdate);
     window.addEventListener('orientationchange', () => {
       setTimeout(updateResponsiveScale, 120);
     });
+
+    const onLayoutModeChange = () => {
+      clearFlip();
+      syncState(isCurrentlyOpen);
+      setMapActive(false);
+      scheduleScaleUpdate();
+    };
+    if (mobileMQ.addEventListener) {
+      mobileMQ.addEventListener('change', onLayoutModeChange);
+    } else if (mobileMQ.addListener) {
+      mobileMQ.addListener(onLayoutModeChange);
+    }
+
+    syncState(false);
     updateResponsiveScale();
 
+    /* ---------- Confeti pixelado (menos partículas en móvil) ---------- */
     const confettiLayer = document.getElementById('confetti');
     const colors = ['#ff4757', '#ffd93d', '#48dbfb', '#ff85a2', '#7bed9f'];
+    const confettiCount = isMobileLayout() ? 22 : 40;
 
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < confettiCount; i++) {
       const dot = document.createElement('div');
       dot.classList.add('px-confetti');
       dot.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
