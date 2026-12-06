@@ -245,7 +245,8 @@ a:focus-visible {
     position: relative;
     inset: auto;
     width: 100%;
-    padding: 12px;
+    height: var(--cover-h, auto);   /* MISMO tamaño que la portada (lo calcula main.js) */
+    padding: 8px;
     transform: none;
     backface-visibility: visible;
     -webkit-backface-visibility: visible;
@@ -258,7 +259,6 @@ a:focus-visible {
   .cover-back {
     grid-area: 1 / 1;
     display: none;
-    min-height: var(--cover-h, 0);
     z-index: 4;
     transform-origin: 50% 100%;
     border-right: 6px solid #1e1e1e;
@@ -266,7 +266,7 @@ a:focus-visible {
     box-shadow: inset 0 -18px 24px -18px rgba(0, 0, 0, 0.25);
   }
 
-  .cover-back .page-frame { flex: 1 1 auto; justify-content: space-evenly; }
+  .cover-back .page-frame { justify-content: space-evenly; }
 
   /* sombra que oscurece la hoja mientras cae (se aclara al asentarse) */
   .cover-back::before {
@@ -303,8 +303,19 @@ a:focus-visible {
 
   .page-frame {
     flex: none;
-    padding: 16px 12px;
-    gap: 14px;
+    padding: 10px;
+    gap: 7px;
+  }
+
+  /* AJUSTE AL TAMAÑO DE LA PORTADA: main.js calcula --fit (0.7 a 1) para que todo el contenido
+     de cada página quepa exactamente en el tamaño de la portada. El marco se dibuja más grande
+     (1/fit) y se encoge con scale(fit): así el texto se reduce solo lo necesario. */
+  .cover-back .page-frame,
+  .right-base .page-frame {
+    width: calc(100% / var(--fit, 1));
+    height: calc(100% / var(--fit, 1));
+    transform: scale(var(--fit, 1));
+    transform-origin: 0 0;
   }
 
   .left-header { margin-top: 2px; }
@@ -317,8 +328,9 @@ a:focus-visible {
   }
 
   .invitation-message {
-    font-size: 14px;
-    padding: 14px 12px;
+    font-size: 13px;
+    line-height: 1.5;
+    padding: 10px;
     overflow-wrap: anywhere;
   }
 
@@ -328,16 +340,16 @@ a:focus-visible {
   }
 
   .info-cards { margin: 0; }
-  .chips li { font-size: 12px; padding: 4px 10px; }
-  .child-note { font-size: 13.5px; padding: 10px 12px; }
-  .info-label { font-size: 11.5px; }
-  .info-value { font-size: 14px; overflow-wrap: anywhere; }
-  .info-sub { font-size: 12px; }
+  .chips li { font-size: 11.5px; padding: 3px 8px; }
+  .child-note { font-size: 12.5px; padding: 8px 10px; }
+  .info-label { font-size: 10.5px; }
+  .info-value { font-size: 13px; overflow-wrap: anywhere; }
+  .info-sub { font-size: 11px; }
   .countdown { margin: 0; }
 
   /* ---------- Mapa ---------- */
   .interactive-map-box {
-    --map-h: clamp(180px, 52vw, 260px);
+    --map-h: clamp(96px, 30vw, 150px);
     position: relative;
   }
 
@@ -630,6 +642,6 @@ a:focus-visible {
 .burst-piece { position: absolute; width: 7px; height: 7px; will-change: transform, opacity; }
 
 /* Fecha y hora: en pantallas angostas van una debajo de la otra */
-@media (max-width: 480px) {
+@media (max-width: 330px) {
   .info-row { grid-template-columns: minmax(0, 1fr); }
 }

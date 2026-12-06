@@ -94,6 +94,54 @@ function updateMobileLayout(stage) {
 
   diptico.style.setProperty('--scene-scale', scale.toFixed(4));
   diptico.style.setProperty('--cover-h', coverH + 'px');
+  if (isCurrentlyOpen) fitPages(); // abierta: las páginas siguen midiendo igual que la portada
+}
+
+/* ---------- Páginas interiores = MISMO tamaño que la portada ----------
+   Cada página (nombre y detalles) mide lo mismo que la portada (--cover-h). Si su contenido no
+   cabe, se busca el mayor factor --fit (entre FIT_MIN y 1) con el que sí cabe: el marco se
+   dibuja más ancho (1/fit) y se encoge con scale(fit), así el texto baja lo mínimo necesario.
+   Las páginas deben estar en el layout (no display:none) al llamarla. */
+const FIT_MIN = 0.7;
+
+function fitPage(page) {
+  const frame = page.querySelector('.page-frame');
+  if (!frame) return;
+  const cs = getComputedStyle(page);
+  const padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+  const chrome = padY + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
+  const coverH = parseFloat(diptico.style.getPropertyValue('--cover-h'));
+  if (!coverH) return;
+  const innerH = coverH - chrome;
+
+  page.style.removeProperty('height');             // vuelve a --cover-h
+  frame.style.height = 'auto';                      // medir el alto natural
+  const natural = (k) => { page.style.setProperty('--fit', String(k)); return frame.offsetHeight * k; };
+
+  let best = FIT_MIN;
+  if (natural(1) <= innerH) best = 1;
+  else {
+    let lo = FIT_MIN, hi = 1;
+    for (let i = 0; i < 9; i++) {
+      const mid = (lo + hi) / 2;
+      if (natural(mid) <= innerH) { best = mid; lo = mid; } else hi = mid;
+    }
+  }
+  const finalH = natural(best);
+  frame.style.removeProperty('height');
+  page.style.setProperty('--fit', best.toFixed(4));
+  // Si ni con el mínimo cabe (pantalla diminuta), la página crece lo justo en vez de cortar texto
+  if (finalH > innerH + 0.5) page.style.height = Math.ceil(finalH + chrome) + 'px';
+}
+
+function fitPages() {
+  if (!isMobileLayout()) return;
+  fitPage(coverBack);
+  fitPage(rightBase);
+}
+
+function clearFit() {
+  [coverBack, rightBase].forEach((pg) => { pg.style.removeProperty('--fit'); pg.style.removeProperty('height'); });
 }
 
 function updateResponsiveScale() {
@@ -104,6 +152,7 @@ function updateResponsiveScale() {
     updateMobileLayout(stage);
   } else {
     ['--scene-scale', '--cover-h'].forEach((v) => diptico.style.removeProperty(v));
+    clearFit();
     updateDesktopScale(stage);
   }
 }
@@ -296,6 +345,7 @@ function pageHeight(el) {
 function openCalendar(animate) {
   if (!animate) {
     syncState(true);
+    fitPages();
     window.scrollTo(0, 0);
     focusWithoutScroll(coverBack);
     return;
@@ -308,6 +358,7 @@ function openCalendar(animate) {
   document.documentElement.classList.add('rv-instant'); // lo que ya está debajo de la portada no se anima
   diptico.classList.add('is-opening');                  // entran al layout la página del nombre y los detalles
   startReveals();
+  fitPages();                                           // páginas del mismo tamaño que la portada
 
   const nameH = pageHeight(coverBack); // alto exacto de la página del nombre ya incluida en el layout
   window.scrollTo(0, nameH);            // la portada queda exactamente donde estaba
