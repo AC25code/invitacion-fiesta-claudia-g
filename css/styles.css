@@ -1,0 +1,551 @@
+/* =====================================================
+   styles.css — Base: libro, portada, páginas interiores
+   ===================================================== */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background-color: #161822;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 16px 16px;
+  font-family: 'Courier New', Courier, monospace;
+  overflow: hidden;
+  padding: 20px;
+}
+
+/* --- CONFETI PIXELADO GLOBAL --- */
+/* Texto solo para lectores de pantalla */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.confetti-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+}
+
+.px-confetti {
+  position: absolute;
+  top: -12px;
+  width: 6px;
+  height: 6px;
+  animation: confetti-fall steps(22) infinite;
+}
+
+@keyframes confetti-fall {
+  0% { transform: translateY(0) translateX(0); opacity: 0; }
+  15% { opacity: 1; }
+  50% { transform: translateY(50vh) translateX(12px); }
+  100% { transform: translateY(105vh) translateX(-10px); opacity: 0.9; }
+}
+
+/* <main> ocupa todo el ancho y centra el escenario (mismo comportamiento que antes de existir <main>) */
+main {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* --- ESCENARIO DE PERSPECTIVA 3D (ver .viewport-stage en responsive.css) --- */
+
+.diptico {
+  position: relative;
+  width: 580px;
+  height: 600px; /* +60px respecto al diseño inicial: cabe la hora, el programa y el mensaje */
+  transform-style: preserve-3d;
+  transform: translateX(0px);
+  transition: transform 0.75s cubic-bezier(0.25, 0.9, 0.3, 1);
+  z-index: 10;
+}
+
+.diptico.is-open {
+  transform: translateX(290px);
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.32s;
+}
+
+.table-shadow {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  transition: all 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.32s;
+  z-index: 1;
+}
+
+.diptico.is-open .table-shadow {
+  left: calc(-100% + 14px);
+  width: 200%;
+}
+
+/* --- CARA DERECHA FIJA (BASE DEL DÍPTICO) --- */
+.right-base {
+  position: absolute;
+  inset: 0;
+  background: #fffdf9;
+  border: 6px solid #1e1e1e;
+  border-left: 3px solid #1e1e1e;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  z-index: 2;
+  box-shadow: inset 18px 0 24px -18px rgba(0, 0, 0, 0.25);
+}
+
+/* --- HOJA ABATIBLE --- */
+.folding-leaf {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transform: rotateY(0deg);
+  transition: transform 0.85s cubic-bezier(0.25, 0.85, 0.3, 1) 0.18s;
+  z-index: 15;
+}
+
+.diptico.is-open .folding-leaf {
+  transform: rotateY(-180deg);
+  transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0s;
+}
+
+/* --- CARA EXTERIOR: PORTADA --- */
+.cover-front {
+  position: absolute;
+  inset: 0;
+  transform: translateZ(2px);
+  background: #ffffff;
+  border: 6px solid #1e1e1e;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  padding: 22px 10px 20px;
+  overflow: visible;
+}
+
+.cover-front::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(0,0,0,0) 60%, rgba(0,0,0,0.12) 100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+
+.diptico.is-open .cover-front::after {
+  opacity: 1;
+}
+
+/* el foco programático al abrir no debe dibujar un recuadro sobre la página */
+.cover-back:focus { outline: none; }
+
+/* --- CARA INTERIOR IZQUIERDA (REVERSO DE LA PORTADA) --- */
+.cover-back {
+  position: absolute;
+  inset: 0;
+  background: #fffdf9;
+  border: 6px solid #1e1e1e;
+  border-right: 3px dashed #cfd6de;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: rotateY(180deg);
+  box-shadow: inset -18px 0 24px -18px rgba(0, 0, 0, 0.25);
+}
+
+/* --- MARCO INTERIOR DE AMBAS CARAS --- */
+.page-frame {
+  flex: 1;
+  border: 4px solid #1e1e1e;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: #ffffff;
+  position: relative;
+}
+
+.corner-dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: #ff4757;
+}
+.c-tl { top: 6px; left: 6px; }
+.c-tr { top: 6px; right: 6px; }
+.c-bl { bottom: 6px; left: 6px; }
+.c-br { bottom: 6px; right: 6px; }
+
+/* --- ESTILOS CONTENIDO CARA IZQUIERDA --- */
+.left-header {
+  text-align: center;
+  margin-top: 4px;
+}
+
+.age-badge {
+  display: inline-block;
+  background: #ffd93d;
+  color: #1e1e1e;
+  border: 3px solid #1e1e1e;
+  box-shadow: 4px 4px 0 #ff4757;
+  padding: 5px 14px;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  margin-bottom: 12px;
+}
+
+.honoree-name {
+  font-size: 22px;
+  font-weight: 900;
+  color: #ff4757;
+  line-height: 1.25;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  text-shadow: 2px 2px 0 #ffe4ea;
+}
+
+.divider-hearts {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 28px;
+  margin: 10px 0;
+  height: 22px;
+}
+
+.mini-heart {
+  font-size: 3px;
+  width: 1em;
+  height: 1em;
+  margin-right: 18px;
+  margin-bottom: 14px;
+  box-shadow: 1em 0em 0 #ff4757, 2em 0em 0 #ff4757, 4em 0em 0 #ff4757, 5em 0em 0 #ff4757, 0em 1em 0 #ff4757, 1em 1em 0 #ff4757, 2em 1em 0 #ff4757, 3em 1em 0 #ff4757, 4em 1em 0 #ff4757, 5em 1em 0 #ff4757, 6em 1em 0 #ff4757, 0em 2em 0 #ff4757, 1em 2em 0 #ff4757, 2em 2em 0 #ff4757, 3em 2em 0 #ff4757, 4em 2em 0 #ff4757, 5em 2em 0 #ff4757, 6em 2em 0 #ff4757, 1em 3em 0 #ff4757, 2em 3em 0 #ff4757, 3em 3em 0 #ff4757, 4em 3em 0 #ff4757, 5em 3em 0 #ff4757, 2em 4em 0 #ff4757, 3em 4em 0 #ff4757, 4em 4em 0 #ff4757, 3em 5em 0 #ff4757;
+}
+
+.invitation-message {
+  background: #fff8fa;
+  border: 3px dashed #ff85a2;
+  padding: 16px 16px;
+  text-align: center;
+  color: #2d3436;
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+
+.invitation-message strong,
+.child-note strong {
+  color: #d62839; /* rojo más profundo: contraste AA en texto pequeño */
+}
+
+.child-note {
+  background: #fffbe0;
+  border: 3px solid #1e1e1e;
+  box-shadow: 3px 3px 0 #ffd93d;
+  padding: 9px 12px;
+  text-align: center;
+  color: #2d3436;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+/* --- ESTILOS CONTENIDO CARA DERECHA --- */
+.right-header {
+  text-align: center;
+}
+
+.details-badge {
+  display: inline-block;
+  background: #48dbfb;
+  color: #1e1e1e;
+  border: 3px solid #1e1e1e;
+  box-shadow: 4px 4px 0 #1e1e1e;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.info-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.info-box {
+  border: 3px solid #1e1e1e;
+  background: #fffdf5;
+  padding: 7px 11px;
+  box-shadow: 3px 3px 0 #ffd93d;
+}
+
+.info-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.info-box.fun-box {
+  background: #fff5f8;
+  box-shadow: 3px 3px 0 #ff85a2;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 5px;
+  list-style: none;
+}
+
+.chips li {
+  border: 2px solid #1e1e1e;
+  box-shadow: 2px 2px 0 #1e1e1e;
+  padding: 2px 8px;
+  font-size: 11.5px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: #1e1e1e;
+}
+
+.chips li:nth-child(1) { background: #ffd93d; }
+.chips li:nth-child(2) { background: #ff9fb6; }
+.chips li:nth-child(3) { background: #48dbfb; }
+.chips li:nth-child(4) { background: #7bed9f; }
+
+.info-box.location-box {
+  background: #f4fbff;
+  box-shadow: 3px 3px 0 #48dbfb;
+}
+
+.info-label {
+  font-size: 10.5px;
+  font-weight: 900;
+  color: #d62839;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin-bottom: 2px;
+}
+
+.info-value {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #1e1e1e;
+}
+
+.info-sub {
+  font-size: 11px;
+  color: #57606f;
+  margin-top: 2px;
+}
+
+/* Mapa interactivo enmarcado */
+.interactive-map-box {
+  border: 3px solid #1e1e1e;
+  box-shadow: 4px 4px 0 #1e1e1e;
+  background: #e5e3df;
+  overflow: hidden;
+}
+
+#explomakMapFrame {
+  display: block;
+  width: 100%;
+  height: 168px;
+  border: 0;
+  background: #e5e3df;
+}
+
+.map-bar {
+  background: #1e1e1e;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 900;
+  padding: 5px 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.map-bar-title {
+  color: #fffa65;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gmaps-link {
+  color: #48dbfb;
+  text-decoration: none;
+  white-space: nowrap;
+  border: 1px solid #48dbfb;
+  padding: 2px 6px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .gmaps-link:hover {
+    background: #48dbfb;
+    color: #1e1e1e;
+  }
+}
+
+.page-footer-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11.5px;
+  color: #636e72;
+  margin-top: 8px;
+}
+
+/* --- PESTAÑA LATERAL POR DONDE SE ABRE --- */
+.open-edge-tab {
+  position: absolute;
+  top: 50%;
+  right: -24px;
+  transform: translateY(-50%);
+  background: #d62839; /* contraste AA con texto blanco */
+  color: #ffffff;
+  border: 4px solid #1e1e1e;
+  box-shadow: 6px 6px 0 #1e1e1e;
+  padding: 18px 11px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  cursor: pointer;
+  z-index: 25;
+  transition: transform 0.25s ease, opacity 0.25s ease, background 0.2s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .open-edge-tab:hover {
+    background: #b91d2e;
+    transform: translateY(-50%) translateX(4px);
+  }
+}
+
+.diptico.is-open .open-edge-tab {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.close-btn {
+  background: #1e1e1e;
+  color: #fffa65;
+  border: 3px solid #1e1e1e;
+  padding: 6px 12px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 #ff4757;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .close-btn:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 5px 5px 0 #ff4757;
+  }
+}
+
+/* --- TÍTULO PORTADA UNIFICADO CON LETRAS BAILANDO --- */
+.title-banner {
+  margin-top: 10px;
+  font-size: 42px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  line-height: 1.1;
+  color: #ff6b9d;
+  text-shadow: 3px 3px 0 #ffe0ec;
+  user-select: none;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.title-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dance-letter {
+  display: inline-block;
+  animation: letter-dance 1.8s ease-in-out infinite;
+}
+
+.dance-space {
+  display: inline-block;
+  width: 11px;
+}
+
+.title-banner .accent-h {
+  color: #ff8c1a;
+  animation: letter-dance-tilted 1.8s ease-in-out infinite;
+}
+
+.title-banner .accent-b,
+.title-banner .accent-c {
+  color: #ff8c1a;
+}
+
+@keyframes letter-dance {
+  0%, 100% {
+    transform: translateY(0px) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(4deg);
+  }
+}
+
+@keyframes letter-dance-tilted {
+  0%, 100% {
+    transform: translateY(2px) rotate(-18deg);
+  }
+  50% {
+    transform: translateY(-3px) rotate(-10deg);
+  }
+}

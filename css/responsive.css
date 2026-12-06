@@ -1,0 +1,345 @@
+/* =====================================================
+   responsive.css — Escalado, accesibilidad y layout móvil (320–767px)
+   ===================================================== */
+
+/* Escalado dinámico fluido para escritorio, tablet y celular */
+.viewport-stage {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  perspective: 2600px;
+  transform-origin: center center;
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.open-edge-tab,
+.close-btn,
+.gmaps-link {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* --- ACCESIBILIDAD GLOBAL --- */
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid #0984e3;
+  outline-offset: 3px;
+}
+
+.map-shield { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .px-confetti { display: none; }
+  .dance-letter,
+  .title-banner .accent-h { animation: none; }
+}
+
+/* =====================================================================
+   MÓVIL (320px – 767px) y teléfonos en horizontal
+   Debe coincidir con MOBILE_QUERY del script.
+   Cerrado: portada. Abierto: dos páginas apiladas (mensaje + detalles)
+   con scroll vertical, en lugar de dos páginas lado a lado.
+   ===================================================================== */
+@media (max-width: 767.98px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+
+  body {
+    display: flex;
+    padding: 14px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    align-items: flex-start;
+  }
+
+  main {
+    max-width: 480px;
+    margin: auto;
+  }
+
+  .viewport-stage {
+    width: 100%;
+    height: auto;
+    margin: 0;
+    perspective: none;
+    transform: none;
+    transition: none;
+  }
+
+  .diptico,
+  .diptico.is-open {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: auto;
+    transform: none;
+    transform-style: flat;
+    transition: none;
+  }
+
+  /* La hoja deja de ser 3D: sus dos caras pasan a ser bloques del flujo */
+  .folding-leaf,
+  .diptico.is-open .folding-leaf {
+    display: contents;
+    transform: none;
+    transition: none;
+  }
+
+  /* Sombra de mesa: un desplazamiento fijo y pequeño */
+  .table-shadow,
+  .diptico.is-open .table-shadow {
+    top: 8px;
+    left: 8px;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    transition: none;
+  }
+
+  /* ---------- Portada ---------- */
+  .cover-front {
+    position: relative;
+    inset: auto;
+    transform: none;
+    width: 100%;
+    gap: 10px;
+    padding: 16px 10px 14px;
+    justify-content: flex-start;
+    z-index: 1;
+    transform-origin: center top;
+    backface-visibility: visible;
+    -webkit-backface-visibility: visible;
+  }
+
+  .cover-front::after { display: none; }
+
+  .diptico.is-open .cover-front { display: none; }
+
+  .title-banner {
+    margin-top: 2px;
+    font-size: clamp(24px, 8.6vw, 40px);
+    font-size: clamp(22px, min(8.6vw, 7.5dvh), 40px);
+    letter-spacing: 1px;
+    text-align: center;
+  }
+
+  .dance-space { width: 0.26em; }
+
+  /* La escena pixel-art mide 512×375: se escala con JS (--scene-scale)
+     y se compensa el hueco que deja el transform con un margen negativo */
+  .scene {
+    flex: none;
+    transform: scale(var(--scene-scale, 1));
+    transform-origin: top center;
+    align-self: center;
+    margin: 0 0 calc(375px * (var(--scene-scale, 1) - 1));
+  }
+
+  /* Botón de abrir: de pestaña vertical lateral a botón ancho inferior */
+  .open-edge-tab {
+    position: static;
+    right: auto;
+    transform: none;
+    writing-mode: horizontal-tb;
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 16px;
+    font-size: 15px;
+    letter-spacing: 0.5px;
+    box-shadow: 4px 4px 0 #1e1e1e;
+    transition: none;
+    z-index: auto;
+  }
+
+  .open-edge-tab:active,
+  .close-btn:active {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 #1e1e1e;
+  }
+
+  .close-btn:active { box-shadow: 1px 1px 0 #ff4757; }
+
+  /* ---------- Páginas interiores apiladas ---------- */
+  .cover-back,
+  .right-base {
+    position: relative;
+    inset: auto;
+    display: none;
+    width: 100%;
+    padding: 12px;
+    transform: none;
+    backface-visibility: visible;
+    -webkit-backface-visibility: visible;
+    transform-origin: center top;
+  }
+
+  .diptico.is-open .cover-back,
+  .diptico.is-open .right-base { display: flex; }
+
+  .cover-back {
+    order: 1;
+    z-index: 1;
+    border-right: 6px solid #1e1e1e;
+    border-bottom: 3px dashed #cfd6de;
+    box-shadow: inset 0 -18px 24px -18px rgba(0, 0, 0, 0.25);
+  }
+
+  .right-base {
+    order: 2;
+    z-index: 2;
+    border-left: 6px solid #1e1e1e;
+    border-top: 3px solid #1e1e1e;
+    box-shadow: inset 0 18px 24px -18px rgba(0, 0, 0, 0.25);
+  }
+
+  .page-frame {
+    flex: none;
+    padding: 16px 12px;
+    gap: 14px;
+  }
+
+  .left-header { margin-top: 2px; }
+
+  .age-badge { max-width: 100%; }
+
+  .honoree-name {
+    font-size: clamp(17px, 5.6vw, 22px);
+    overflow-wrap: anywhere;
+  }
+
+  .invitation-message {
+    font-size: 14px;
+    padding: 14px 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .details-badge {
+    max-width: 100%;
+    font-size: 12px;
+  }
+
+  .info-cards { margin: 0; }
+  .chips li { font-size: 12px; padding: 4px 10px; }
+  .child-note { font-size: 13.5px; padding: 10px 12px; }
+  .info-label { font-size: 11.5px; }
+  .info-value { font-size: 14px; overflow-wrap: anywhere; }
+  .info-sub { font-size: 12px; }
+
+  /* ---------- Mapa ---------- */
+  .interactive-map-box {
+    --map-h: clamp(180px, 52vw, 260px);
+    position: relative;
+  }
+
+  #explomakMapFrame { height: var(--map-h); }
+
+  /* Capa que evita que el dedo "quede atrapado" en el mapa al hacer scroll */
+  .map-shield {
+    display: flex;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--map-h);
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0 0 10px;
+    background: transparent;
+    border: 0;
+    font-family: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .map-shield::after {
+    content: '☝ TOCA PARA MOVER EL MAPA';
+    background: #ffd93d;
+    color: #1e1e1e;
+    border: 3px solid #1e1e1e;
+    box-shadow: 3px 3px 0 #1e1e1e;
+    padding: 6px 10px;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    max-width: calc(100% - 16px);
+  }
+
+  .interactive-map-box.is-active .map-shield { display: none; }
+
+  .map-bar {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    font-size: 11px;
+    padding: 4px 8px;
+    row-gap: 0;
+  }
+
+  .map-bar-title { flex: 1 1 8rem; min-width: 0; }
+
+  .gmaps-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 12px;
+  }
+
+  /* ---------- Pie de página y botón de cerrar ---------- */
+  .page-footer-row {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    font-size: 12px;
+    margin-top: 0;
+  }
+
+  .close-btn {
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+
+  /* ---------- Transiciones de pasar página ---------- */
+  .diptico.is-flipping-out .cover-front {
+    animation: m-cover-out 0.42s cubic-bezier(0.5, 0, 0.75, 0.4) forwards;
+  }
+
+  .diptico.is-flipping-in .cover-front {
+    animation: m-cover-in 0.42s cubic-bezier(0.25, 0.6, 0.3, 1) both;
+  }
+
+  .diptico.is-open .cover-back {
+    animation: m-page-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .diptico.is-open .right-base {
+    animation: m-page-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .diptico.is-flipping-out .cover-front,
+    .diptico.is-flipping-in .cover-front,
+    .diptico.is-open .cover-back,
+    .diptico.is-open .right-base { animation: none; }
+  }
+}
+
+@keyframes m-cover-out {
+  from { transform: perspective(900px) rotateX(0deg); opacity: 1; }
+  to   { transform: perspective(900px) rotateX(-88deg); opacity: 0; }
+}
+
+@keyframes m-cover-in {
+  from { transform: perspective(900px) rotateX(-88deg); opacity: 0; }
+  to   { transform: perspective(900px) rotateX(0deg); opacity: 1; }
+}
+
+@keyframes m-page-in {
+  from { transform: perspective(900px) rotateX(-32deg); opacity: 0; }
+  to   { transform: none; opacity: 1; }
+}
+  
+
+/* Fecha y hora: en pantallas angostas van una debajo de la otra */
+@media (max-width: 480px) {
+  .info-row { grid-template-columns: minmax(0, 1fr); }
+}
