@@ -2,9 +2,10 @@
    main.js — Abrir/cerrar la invitación, escalado y confeti
 
    Escritorio: libro 3D horizontal (lo anima el CSS).
-   Móvil / tablet vertical: calendario de pared. La portada se levanta
-   hacia arriba sobre sus argollas; este archivo coordina las fases
-   (is-opening / is-open / is-closing) y calcula tamaños.
+   Móvil / tablet vertical: calendario de mesa. La portada gira sobre sus
+   argollas; su reverso (la página del nombre) cae por arriba y la vista
+   se desliza hasta ella. Este archivo coordina las fases
+   (is-opening / is-open / is-closing), el scroll y calcula tamaños.
    ===================================================== */
 
 // Debe coincidir con los @media de responsive.css y music-player.css
@@ -16,11 +17,10 @@ const SCENE_W = 512;
 const SCENE_H = 375;
 
 // Tiempos de la animación de calendario (deben coincidir con responsive.css)
-const OPEN_MS = 1950;          // volteo (0–1.25 s) + deslizamiento hasta el comienzo (1.1–1.95 s)
-const EXPAND_DELAY_MS = 450;   // la página de mensaje empieza a crecer mientras la hoja se voltea
-const EXPAND_MS = 800;
-const CLOSE_COLLAPSE_MS = 480; // se recoge la página y se desvanecen los detalles
-const CLOSE_MS = 1650;         // la hoja de arriba se pone de canto y la portada cae y se asienta
+const OPEN_GLIDE_DELAY_MS = 800;  // la vista empieza a subir cuando el reverso ya está cayendo
+const OPEN_GLIDE_MS = 1100;       // deslizamiento suave hasta "Mis 22 años"
+const OPEN_MS = 2000;             // giro (0–1.3 s) + deslizamiento (0.8–1.9 s)
+const CLOSE_MS = 1350;            // la hoja se levanta y la portada cae y se asienta
 
 const diptico = document.getElementById('diptico');
 const coverFront = document.getElementById('coverFront');
@@ -36,7 +36,6 @@ const scrollHint = document.getElementById('scrollHint');
 let isCurrentlyOpen = false;
 let busy = false;            // hay una animación de calendario en curso
 let phaseTimer = null;
-let expandAnim = null;
 let rafId = 0;
 let lastLayoutWidth = -1;
 
@@ -60,10 +59,9 @@ function updateDesktopScale(stage) {
   stage.style.transform = `scale(${scale.toFixed(4)})`;
 }
 
-/* ---------- Móvil: tamaño de la escena, de la portada y de la página ----------
-   La portada y la página de mensaje miden lo mismo (como las hojas de un calendario),
-   y llenan la pantalla. Si el mensaje es más alto que la pantalla (teléfono pequeño
-   o en horizontal), la página crece hasta su tamaño natural al terminar de abrir. */
+/* ---------- Móvil: tamaño de la escena y de la portada ----------
+   La página del nombre mide como mínimo lo mismo que la portada (son las dos caras de
+   una misma hoja); si su mensaje es más largo, crece hasta su tamaño natural. */
 function updateMobileLayout(stage) {
   stage.style.transform = 'none';
   if (busy) return;
@@ -93,18 +91,8 @@ function updateMobileLayout(stage) {
   const naturalCover = Math.ceil(fixed + SCENE_H * scale);
   const coverH = Math.min(available, Math.ceil(naturalCover * 1.18));
 
-  // alto natural de la página de mensaje (sin recorte)
-  const prevMin = coverBack.style.minHeight;
-  const prevMax = coverBack.style.maxHeight;
-  coverBack.style.minHeight = '0px';
-  coverBack.style.maxHeight = 'none';
-  const naturalMsg = coverBack.offsetHeight;
-  coverBack.style.minHeight = prevMin;
-  coverBack.style.maxHeight = prevMax;
-
   diptico.style.setProperty('--scene-scale', scale.toFixed(4));
   diptico.style.setProperty('--cover-h', coverH + 'px');
-  diptico.style.setProperty('--page-h', Math.max(naturalMsg, coverH) + 'px');
 }
 
 function updateResponsiveScale() {
@@ -114,7 +102,7 @@ function updateResponsiveScale() {
   if (isMobileLayout()) {
     updateMobileLayout(stage);
   } else {
-    ['--scene-scale', '--cover-h', '--page-h'].forEach((v) => diptico.style.removeProperty(v));
+    ['--scene-scale', '--cover-h'].forEach((v) => diptico.style.removeProperty(v));
     updateDesktopScale(stage);
   }
 }
@@ -194,7 +182,7 @@ window.addEventListener('scroll', () => {
 /* ---------- Confeti de apertura: sale de las argollas hacia arriba y se abre ---------- */
 function burst() {
   if (reducedMotionMQ.matches || !diptico.animate) return;
-  const rect = diptico.getBoundingClientRect();
+  const rect = rightBase.getBoundingClientRect(); // su borde de arriba = las argollas
   const layer = document.createElement('div');
   layer.className = 'burst-layer';
   layer.setAttribute('aria-hidden', 'true');
@@ -225,30 +213,42 @@ function burst() {
   setTimeout(() => layer.remove(), 2600); // red de seguridad
 }
 
-/* ---------- Desplazamiento suave hasta el comienzo ----------
-   El CSS ya desliza la invitación hasta su inicio; esto es la red de seguridad por si el
-   navegador dejó la página más abajo (barra de direcciones, foco, restos de scroll...). */
-let glideRaf = 0;
-function glideToTop() {
-  cancelAnimationFrame(glideRaf);
-  const from = window.scrollY;
-  if (from < 2) return;
-  if (reducedMotionMQ.matches) { window.scrollTo(0, 0); return; }
-  const t0 = performance.now();
-  const dur = Math.min(900, 380 + from * 0.8);
-  const stop = () => cancelAnimationFrame(glideRaf);
-  ['touchstart', 'wheel', 'keydown'].forEach((ev) => window.addEventListener(ev, stop, { once: true, passive: true }));
-  const step = (now) => {
-    const t = Math.min(1, (now - t0) / dur);
-    const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; // easeInOutCubic
-    window.scrollTo(0, from * (1 - e));
-    if (t < 1) glideRaf = requestAnimationFrame(step);
+/* ---------- Desplazamiento suave (cancelable) ----------
+   Lo usa la apertura (sube hasta "Mis 22 años") y el cierre (baja hasta donde cae la portada).
+   Con el scroll bloqueado por .cal-busy el usuario no puede interferir. */
+let scrollRaf = 0;
+let scrollDelayTimer = null;
+
+function stopScrollAnim() {
+  cancelAnimationFrame(scrollRaf);
+  clearTimeout(scrollDelayTimer);
+}
+
+function glideScroll(to, { duration = 800, delay = 0, onDone } = {}) {
+  stopScrollAnim();
+  const run = () => {
+    const from = window.scrollY;
+    if (reducedMotionMQ.matches || Math.abs(to - from) < 2) {
+      window.scrollTo(0, to);
+      if (onDone) onDone();
+      return;
+    }
+    const t0 = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - t0) / duration);
+      const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; // easeInOutCubic
+      window.scrollTo(0, from + (to - from) * e);
+      if (t < 1) scrollRaf = requestAnimationFrame(step);
+      else if (onDone) onDone();
+    };
+    scrollRaf = requestAnimationFrame(step);
   };
-  glideRaf = requestAnimationFrame(step);
+  if (delay > 0) scrollDelayTimer = setTimeout(run, delay);
+  else run();
 }
 
 /* ---------- Estado abierto/cerrado ---------- */
-function syncState(open) {
+function syncState(open, keepReveals) {
   diptico.classList.toggle('is-open', open);
   document.body.classList.toggle('book-open', open); // el confeti se atenúa con la invitación abierta
   // Lo que no se ve no debe poder enfocarse con teclado ni lector de pantalla
@@ -257,15 +257,17 @@ function syncState(open) {
   rightBase.inert = !open;
   openBtn.setAttribute('aria-expanded', String(open));
   closeBtn.setAttribute('aria-expanded', String(open));
-  if (open) startReveals(); else stopReveals();
+  if (open) startReveals();
+  else if (!keepReveals) stopReveals(); // al cerrar con animación, los detalles siguen visibles hasta que cae la portada
 }
 
 function clearPhase() {
   clearTimeout(phaseTimer);
   phaseTimer = null;
-  if (expandAnim) { expandAnim.cancel(); expandAnim = null; }
+  stopScrollAnim();
   busy = false;
   document.body.classList.remove('cal-busy');
+  document.documentElement.classList.remove('rv-instant');
   diptico.classList.remove('is-opening', 'is-closing');
 }
 
@@ -273,7 +275,21 @@ function focusWithoutScroll(el) {
   if (el) el.focus({ preventScroll: true });
 }
 
-/* ---------- Apertura / cierre ---------- */
+/* Alto de layout exacto (con decimales). No se usa getBoundingClientRect porque incluye
+   las transformaciones: la hoja nace de canto (90°) y mediría 0. */
+function pageHeight(el) {
+  return parseFloat(getComputedStyle(el).height) || el.offsetHeight;
+}
+
+/* ---------- Apertura / cierre ----------
+   Orden de las hojas en el documento (de arriba abajo):
+       [ página del nombre ]  ← reverso de la portada
+       ═══ argollas ═══
+       [ página de detalles ] ← aquí está la portada, encima
+   Cerrada, la página del nombre no existe en el layout y la portada está arriba del todo.
+   Al abrir, la página del nombre entra en el flujo POR ENCIMA de la portada; para que la
+   portada no se mueva ni un píxel, se compensa con el scroll (todo en la misma tarea, antes
+   de pintar). Luego la hoja gira, aparece su reverso y la vista se desliza hasta arriba. */
 function openCalendar(animate) {
   if (!animate) {
     syncState(true);
@@ -285,26 +301,22 @@ function openCalendar(animate) {
   busy = true;
   coverFront.inert = true;
   document.body.classList.add('book-open', 'cal-busy');
-  diptico.classList.add('is-opening');
-  setTimeout(burst, 330); // confeti justo cuando la hoja pasa de canto
+  document.documentElement.classList.add('rv-instant'); // lo que ya está debajo de la portada no se anima
+  diptico.classList.add('is-opening');                  // entran al layout la página del nombre y los detalles
+  startReveals();
 
-  // La página de mensaje, recortada al alto de la portada, crece hasta su tamaño natural
-  const cs = getComputedStyle(diptico);
-  const fromH = parseFloat(cs.getPropertyValue('--cover-h'));
-  const toH = parseFloat(cs.getPropertyValue('--page-h'));
-  if (toH > fromH + 1 && coverBack.animate) {
-    expandAnim = coverBack.animate(
-      [{ maxHeight: fromH + 'px' }, { maxHeight: toH + 'px' }],
-      { duration: EXPAND_MS, delay: EXPAND_DELAY_MS, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' }
-    );
-  }
+  const nameH = pageHeight(coverBack); // alto exacto de la página del nombre ya incluida en el layout
+  window.scrollTo(0, nameH);            // la portada queda exactamente donde estaba
+  setTimeout(burst, 330);               // confeti justo cuando la hoja pasa de canto
+
+  // Al terminar de girar queda a la vista la página de detalles; la vista sube suave hasta "Mis 22 años"
+  glideScroll(0, { delay: OPEN_GLIDE_DELAY_MS, duration: OPEN_GLIDE_MS });
 
   phaseTimer = setTimeout(() => {
     clearPhase();
     syncState(true);
     window.scrollTo(0, 0);
     focusWithoutScroll(coverBack);
-    glideToTop();
     armScrollHint();
   }, OPEN_MS);
 }
@@ -319,42 +331,27 @@ function closeCalendar(animate) {
   }
 
   busy = true;
+  document.body.classList.add('cal-busy');
+  hideScrollHint();
 
   const startClosing = () => {
-    // Congela el alto actual de la página y la recoge hasta el alto de la portada
-    const fromH = coverBack.offsetHeight;
-    const toH = parseFloat(getComputedStyle(diptico).getPropertyValue('--cover-h'));
-    document.body.classList.add('cal-busy');
-    syncState(false);
-    coverFront.inert = true; // mientras anima no recibe toques
+    syncState(false, true);   // los detalles siguen a la vista debajo de la portada
+    coverFront.inert = true;  // mientras anima no recibe toques
     diptico.classList.add('is-closing');
-    if (Math.abs(fromH - toH) > 1 && coverBack.animate) {
-      expandAnim = coverBack.animate(
-        [{ maxHeight: fromH + 'px' }, { maxHeight: toH + 'px' }],
-        { duration: CLOSE_COLLAPSE_MS, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'both' }
-      );
-    }
     phaseTimer = setTimeout(() => {
-      clearPhase();
+      clearPhase();           // vuelve al layout cerrado (sin página del nombre ni detalles)
+      stopReveals();
       coverFront.inert = false;
       updateResponsiveScale();
-      window.scrollTo(0, 0);
+      window.scrollTo(0, 0);  // misma tarea: la portada queda justo donde estaba al cerrar
       focusWithoutScroll(openBtn);
     }, CLOSE_MS);
   };
 
-  // Si está abajo en la página, primero sube suavemente hasta arriba (como volver al inicio del calendario)
-  if (window.scrollY > 4) {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    const t0 = performance.now();
-    const waitTop = () => {
-      if (window.scrollY <= 1 || performance.now() - t0 > 700) startClosing();
-      else requestAnimationFrame(waitTop);
-    };
-    requestAnimationFrame(waitTop);
-  } else {
-    startClosing();
-  }
+  // 1) la vista baja suave hasta el comienzo de los detalles, que es donde cae la portada
+  const target = pageHeight(coverBack);
+  const dist = Math.abs(window.scrollY - target);
+  glideScroll(target, { duration: Math.min(900, 300 + dist * 0.6), onDone: startClosing });
 }
 
 function setBookOpen(open) {

@@ -30,7 +30,6 @@ a:focus-visible {
 
 .map-shield { display: none; }
 .scroll-hint { display: none; }
-.flip-back { display: none; }
 
 /* --- MOVIMIENTO REDUCIDO: se detiene todo lo que se mueve solo --- */
 @media (prefers-reduced-motion: reduce) {
@@ -58,16 +57,16 @@ a:focus-visible {
    MÓVIL / TABLET VERTICAL / TELÉFONO EN HORIZONTAL
    Debe coincidir con MOBILE_QUERY de js/main.js.
 
-   Apertura tipo CALENDARIO DE PARED: la portada está sujeta por argollas
-   en su borde superior y se levanta hacia arriba, dejando ver la página
-   de abajo. Después aparece la página de detalles.
+   Apertura tipo CALENDARIO DE MESA: la portada está sujeta por argollas
+   en su borde superior y gira hacia arriba. Su reverso es la página del
+   nombre ("Mis 22 años"); debajo de la portada está la página de detalles.
 
    Estados (clases en .diptico, manejadas por main.js):
      (ninguna)   portada cerrada
      is-opening  la portada se levanta (≈1.1 s)
      is-open     páginas abiertas, una sobre otra, con scroll
      is-closing  vuelve a la portada (≈1.45 s)
-   Variables que calcula main.js: --cover-h, --page-h, --scene-scale
+   Variables que calcula main.js: --cover-h, --scene-scale
    ===================================================================== */
 @media (max-width: 767.98px),
        (max-width: 1024px) and (orientation: portrait),
@@ -114,9 +113,11 @@ a:focus-visible {
     transform: none;
     transform-style: flat;
     transition: none;
-    perspective: 2200px;
-    perspective-origin: 50% 15%;
+    perspective: none;
   }
+
+  /* El scroll lo controla la animación: el navegador no debe "corregirlo" solo */
+  body { overflow-anchor: none; }
 
   .diptico.is-opening,
   .diptico.is-closing { pointer-events: none; }
@@ -142,14 +143,15 @@ a:focus-visible {
   /* Argollas del calendario: fijas arriba, la hoja se levanta por detrás de ellas */
   .diptico::before {
     content: '';
-    position: absolute;
+    grid-area: 2 / 1;           /* en la unión: la hoja del nombre cuelga encima, los detalles debajo */
+    align-self: start;
+    justify-self: center;
+    position: relative;
     z-index: 30;
     top: -10px;
-    left: 50%;
     width: 260px;               /* 10 argollas exactas */
     max-width: calc(100% - 28px);
     height: 24px;
-    transform: translateX(-50%);
     background:
       linear-gradient(90deg,
         transparent 0 6px, #1e1e1e 6px 9px, #ffd93d 9px 12px, #1e1e1e 12px 15px, transparent 15px 26px)
@@ -160,7 +162,7 @@ a:focus-visible {
 
   /* ---------- Portada (la hoja que se levanta) ---------- */
   .cover-front {
-    grid-area: 1 / 1;
+    grid-area: 2 / 1;
     position: relative;
     inset: auto;
     height: var(--cover-h, auto);
@@ -245,25 +247,23 @@ a:focus-visible {
     transform-origin: center top;
   }
 
-  /* Página de mensaje: queda justo debajo de la portada, mismo tamaño que ella.
-     Cerrada se ve recortada a la altura de la portada (--cover-h);
-     main.js la deja crecer a su tamaño natural al terminar de abrir. */
+  /* Página del nombre (reverso de la portada). Vive en la fila 1, ENCIMA de la portada:
+     es la hoja que, al voltearse, queda colgando arriba con su reverso hacia ti.
+     Cerrada no existe en el layout; al abrir cae girando sobre su borde de abajo (las argollas). */
   .cover-back {
     grid-area: 1 / 1;
-    display: flex;
+    display: none;
     min-height: var(--cover-h, 0);
-    max-height: var(--cover-h, none);
-    overflow: hidden;
-    visibility: hidden;
-    z-index: 1;
+    z-index: 4;
+    transform-origin: 50% 100%;
     border-right: 6px solid #1e1e1e;
-    border-bottom: 3px dashed #cfd6de;
+    border-bottom: 3px dashed #cfd6de;   /* línea de perforación junto a las argollas */
     box-shadow: inset 0 -18px 24px -18px rgba(0, 0, 0, 0.25);
   }
 
   .cover-back .page-frame { flex: 1 1 auto; justify-content: space-evenly; }
 
-  /* sombra que proyecta la hoja al levantarse sobre la página de abajo */
+  /* sombra que oscurece la hoja mientras cae (se aclara al asentarse) */
   .cover-back::before {
     content: '';
     position: absolute;
@@ -275,13 +275,12 @@ a:focus-visible {
   }
 
   .diptico.is-opening .cover-back,
-  .diptico.is-closing .cover-back { visibility: visible; }
+  .diptico.is-open .cover-back,
+  .diptico.is-closing .cover-back { display: flex; }
 
-  .diptico.is-open .cover-back {
-    visibility: visible;
-    max-height: none;
-    overflow: visible;
-  }
+  /* mientras anima, solo se ve cuando la animación lo indica */
+  .diptico.is-opening .cover-back,
+  .diptico.is-closing .cover-back { visibility: hidden; }
 
   /* Página de detalles: aparece debajo cuando la portada ya se fue */
   .right-base {
@@ -407,40 +406,17 @@ a:focus-visible {
   /* =====================================================================
      ANIMACIÓN DE CALENDARIO DE MESA  (los tiempos deben coincidir con js/main.js)
 
+     Estructura final (de arriba abajo):  [página del nombre] ═argollas═ [página de detalles]
+     La portada está sobre la página de detalles; su reverso ES la página del nombre.
+
      ABRIR  (≈2 s)
-       0.00–0.70 s  el borde de abajo de la portada sube y la hoja se voltea sobre las argollas;
-                    la página de atrás se va viendo a medida que se levanta
-       0.70–1.25 s  la hoja pasa por detrás y queda arriba, con su reverso hacia ti (rebote suave)
-       1.10–1.95 s  la invitación se desliza hasta mostrar el comienzo (nombre y "22 años")
+       0.00–0.70 s  el borde de abajo de la portada sube y la hoja gira sobre las argollas;
+                    debajo va apareciendo la página de detalles (la del mapa)
+       0.68–1.30 s  la hoja pasa de canto y su REVERSO (la página del nombre) cae girando por arriba
+       0.80–1.90 s  la vista se desliza suave hacia arriba hasta que entra "MIS 22 AÑOS"
        después      los detalles aparecen escalonados al hacer scroll; sale la guía "ver detalles"
-     CERRAR (≈1.65 s): el camino inverso
+     CERRAR (≈2 s): el camino inverso (la vista baja, la hoja se levanta y la portada cae)
      ===================================================================== */
-
-  /* El reverso de la hoja: aparece cuando la portada pasa de 90° y queda colgando arriba */
-  .flip-back {
-    display: block;
-    grid-area: 1 / 1;
-    position: relative;
-    align-self: start;
-    width: 100%;
-    height: var(--cover-h, 100%);
-    z-index: 4;
-    pointer-events: none;
-    visibility: hidden;
-    transform-origin: 50% 0;
-    backface-visibility: visible;
-    background:
-      linear-gradient(to top, rgba(10, 12, 24, 0.38), rgba(10, 12, 24, 0) 45%),
-      repeating-linear-gradient(0deg, rgba(30, 30, 30, 0.06) 0 2px, transparent 2px 24px),
-      #f4ecd8;
-    border: 6px solid #1e1e1e;
-    outline: 3px solid #343a5c;
-  }
-
-  .diptico.is-open .flip-back {
-    visibility: visible;
-    transform: rotateX(-180deg);
-  }
 
   /* --- ABRIR --- */
   /* fase A: la portada se levanta hasta quedar de canto (90°) */
@@ -449,39 +425,37 @@ a:focus-visible {
     animation: cal-lift 0.7s both;
   }
   .diptico.is-opening .cover-front::after { animation: cal-shade-in 0.7s var(--cal-ease-lift) both; }
-  .diptico.is-opening .cover-back::before { animation: cal-cast-out 0.9s var(--cal-ease-lift) both; }
 
-  /* fase B: pasa de canto y cae por detrás; su reverso queda arriba */
-  .diptico.is-opening .flip-back {
+  /* fase B: el reverso (página del nombre) cae girando y queda colgando arriba */
+  .diptico.is-opening .cover-back {
     will-change: transform;
-    animation: cal-flip-over 0.6s 0.68s both;
+    animation: cal-leaf-fall 0.62s 0.68s both;
   }
+  .diptico.is-opening .cover-back::before { animation: cal-shade-out 0.62s ease 0.68s both; }
 
-  /* la invitación se desliza hasta el comienzo */
-  .diptico.is-opening .cover-back .page-frame {
-    animation: cal-glide 0.85s var(--cal-ease-glide) 1.1s both;
-  }
+  /* los detalles ya están debajo de la portada: solo se "revelan" al levantarse */
+  .diptico.is-opening .right-base { animation: cal-details-in 0.45s ease 0.1s both; }
 
-  /* el marco de detalles asoma suave cuando todo se asentó (su contenido espera al scroll) */
-  .diptico.is-opening .right-base { animation: cal-rise 0.8s var(--cal-ease-out) 1.2s both; }
-
-  /* --- CERRAR: se recogen los detalles, la hoja de arriba vuelve a ponerse de canto
-         y la portada cae sobre el calendario y se asienta --- */
-  .diptico.is-closing .right-base { animation: cal-sink 0.4s var(--cal-ease-drop) both; }
-
-  .diptico.is-closing .flip-back {
+  /* --- CERRAR: la hoja de arriba se levanta hasta quedar de canto y la portada cae sobre los detalles --- */
+  .diptico.is-closing .cover-back {
     will-change: transform;
-    animation: cal-unflip 0.5s var(--cal-ease-drop) 0.35s both;
+    animation: cal-leaf-rise 0.5s var(--cal-ease-drop) both;
   }
+  .diptico.is-closing .cover-back::before { animation: cal-shade-in 0.5s ease both; }
+
   .diptico.is-closing .cover-front {
     will-change: transform;
-    animation: cal-drop 0.8s 0.82s both;
+    animation: cal-drop 0.8s 0.48s both;
   }
-  .diptico.is-closing .cover-front::after { animation: cal-shade-out 0.8s var(--cal-ease-drop) 0.82s both; }
-  .diptico.is-closing .cover-back::before { animation: cal-cast-in 0.8s var(--cal-ease-drop) 0.82s both; }
+  .diptico.is-closing .cover-front::after { animation: cal-shade-out 0.8s var(--cal-ease-drop) 0.48s both; }
+  .diptico.is-closing .right-base { animation: cal-details-out 0.4s ease 0.9s both; }
 
-  /* Durante la animación no se puede hacer scroll (evita saltos) */
+  /* Durante la animación no se puede hacer scroll con el dedo (evita saltos) */
   body.cal-busy { overflow: hidden; }
+
+  /* Lo que ya está a la vista debajo de la portada no se anima: ya estaba impreso ahí */
+  html.rv-instant .right-base .rv,
+  html.rv-instant .right-base .rv * { transition: none !important; }
 
   /* --- Detalles: cada bloque entra al aparecer en pantalla (lo activa main.js con IntersectionObserver) --- */
   html.rv-on .right-base .rv {
@@ -553,14 +527,13 @@ a:focus-visible {
   @media (prefers-reduced-motion: reduce) {
     .diptico.is-opening .cover-front,
     .diptico.is-opening .cover-front::after,
+    .diptico.is-opening .cover-back,
     .diptico.is-opening .cover-back::before,
-    .diptico.is-opening .cover-back .page-frame,
-    .diptico.is-opening .flip-back,
     .diptico.is-opening .right-base,
-    .diptico.is-closing .flip-back,
+    .diptico.is-closing .cover-back,
+    .diptico.is-closing .cover-back::before,
     .diptico.is-closing .cover-front,
     .diptico.is-closing .cover-front::after,
-    .diptico.is-closing .cover-back::before,
     .diptico.is-closing .right-base,
     .scroll-hint-arrow { animation: none; }
     .scroll-hint { transition: none; }
@@ -579,72 +552,41 @@ a:focus-visible {
 
 @keyframes cal-lift {
   /* fase A: un pequeño tirón hacia ti y el borde de abajo sube hasta quedar de canto */
-  0%   { transform: rotateX(0deg); visibility: visible; animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1); }
-  12%  { transform: rotateX(3.5deg); animation-timing-function: cubic-bezier(0.5, 0.1, 0.8, 0.7); }
-  99%  { transform: rotateX(-89deg); visibility: visible; }
-  100% { transform: rotateX(-90deg); visibility: hidden; }
+  0%   { transform: perspective(1600px) rotateX(0deg); visibility: visible; animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1); }
+  12%  { transform: perspective(1600px) rotateX(3.5deg); animation-timing-function: cubic-bezier(0.5, 0.1, 0.8, 0.7); }
+  99%  { transform: perspective(1600px) rotateX(-89deg); visibility: visible; }
+  100% { transform: perspective(1600px) rotateX(-90deg); visibility: hidden; }
 }
 
-@keyframes cal-flip-over {
-  /* fase B: pasa de canto, cae por detrás y rebota un poco al quedar arriba */
-  0%   { transform: rotateX(-90deg); visibility: hidden; animation-timing-function: cubic-bezier(0.2, 0.5, 0.5, 1); }
+@keyframes cal-leaf-fall {
+  /* fase B: el reverso aparece de canto sobre las argollas, cae girando y rebota un poco al asentarse */
+  0%   { transform: perspective(1600px) rotateX(90deg); visibility: hidden; animation-timing-function: cubic-bezier(0.2, 0.5, 0.5, 1); }
   0.1% { visibility: visible; }
-  72%  { transform: rotateX(-184deg); visibility: visible; animation-timing-function: ease-in-out; }
-  100% { transform: rotateX(-180deg); visibility: visible; }
+  72%  { transform: perspective(1600px) rotateX(-4deg); visibility: visible; animation-timing-function: ease-in-out; }
+  100% { transform: perspective(1600px) rotateX(0deg); visibility: visible; }
 }
 
-@keyframes cal-unflip {
-  /* la hoja de arriba vuelve a ponerse de canto */
-  0%   { transform: rotateX(-180deg); visibility: visible; animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6); }
-  99%  { transform: rotateX(-91deg); visibility: visible; }
-  100% { transform: rotateX(-90deg); visibility: hidden; }
+@keyframes cal-leaf-rise {
+  /* al cerrar: la hoja colgando se levanta de nuevo hasta quedar de canto */
+  0%   { transform: perspective(1600px) rotateX(0deg); visibility: visible; animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6); }
+  99%  { transform: perspective(1600px) rotateX(89deg); visibility: visible; }
+  100% { transform: perspective(1600px) rotateX(90deg); visibility: hidden; }
 }
 
 @keyframes cal-drop {
   /* la portada cae, rebota un poco al llegar y se asienta */
-  0%   { transform: rotateX(-90deg); visibility: hidden; animation-timing-function: cubic-bezier(0.4, 0, 0.9, 0.6); }
+  0%   { transform: perspective(1600px) rotateX(-90deg); visibility: hidden; animation-timing-function: cubic-bezier(0.4, 0, 0.9, 0.6); }
   0.1% { visibility: visible; }
-  66%  { transform: rotateX(2.6deg); visibility: visible; animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1); }
-  85%  { transform: rotateX(-0.8deg); animation-timing-function: ease-out; }
-  100% { transform: rotateX(0deg); visibility: visible; }
-}
-
-@keyframes cal-glide {
-  /* la invitación estaba mostrando su parte de abajo y baja suave hasta el comienzo */
-  from { transform: translateY(-74px); }
-  to   { transform: none; }
+  66%  { transform: perspective(1600px) rotateX(2.6deg); visibility: visible; animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1); }
+  85%  { transform: perspective(1600px) rotateX(-0.8deg); animation-timing-function: ease-out; }
+  100% { transform: perspective(1600px) rotateX(0deg); visibility: visible; }
 }
 
 @keyframes cal-shade-in  { from { opacity: 0; } to { opacity: 1; } }
 @keyframes cal-shade-out { from { opacity: 1; } to { opacity: 0; } }
-@keyframes cal-cast-out  { from { opacity: 1; } to { opacity: 0; } }
-@keyframes cal-cast-in   { from { opacity: 0; } to { opacity: 1; } }
 
-@keyframes cal-rise {
-  from { transform: translateY(42px); opacity: 0; }
-  to   { transform: none; opacity: 1; }
-}
-
-@keyframes cal-rise-sm {
-  from { transform: translateY(16px); opacity: 0; }
-  to   { transform: none; opacity: 1; }
-}
-
-@keyframes cal-pop {
-  0%   { transform: scale(0.4); opacity: 0; }
-  60%  { transform: scale(1.12); opacity: 1; }
-  100% { transform: scale(1); opacity: 1; }
-}
-
-@keyframes cal-fade {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-
-@keyframes cal-sink {
-  from { transform: none; opacity: 1; }
-  to   { transform: translateY(18px); opacity: 0; }
-}
+@keyframes cal-details-in  { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cal-details-out { from { opacity: 1; } to { opacity: 0; } }
 
 @keyframes hint-bob {
   0%, 100% { transform: translateY(-2px); }
