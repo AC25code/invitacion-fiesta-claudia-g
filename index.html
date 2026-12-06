@@ -5,16 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#161822">
   <title>Invitación 22 Años - Claudia Alejandra Gonzales Casimiro</title>
-  <meta name="description" content="Estás invitado/a a mi cumpleaños número 22: domingo 27 de diciembre de 2026, 5:00 PM, en Oquendo. ¡Habrá juegos, comida, piñata y cena!">
+  <meta name="description" content="Estás invitado/a a mi cumpleaños número 22: domingo 27 de diciembre de 2026, 5:00 p. m., en Oquendo. ¡Habrá juegos, comida, piñata y cena!">
   <meta property="og:title" content="¡Te invito a mi cumpleaños número 22!">
-  <meta property="og:description" content="Domingo 27 de diciembre de 2026 · 5:00 PM · Juegos, comida, piñata y cena.">
+  <meta property="og:description" content="Domingo 27 de diciembre de 2026 · 5:00 p. m. · Juegos, comida, piñata y cena.">
   <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_PE">
+  <!-- Al publicar la invitación, agrega la imagen de vista previa para WhatsApp (URL absoluta):
+       <meta property="og:image" content="https://TU-DOMINIO/assets/img/vista-previa.jpg">
+       <meta property="og:url" content="https://TU-DOMINIO/"> -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎂%3C/text%3E%3C/svg%3E">
 
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/pixel-art.css">
   <link rel="stylesheet" href="css/responsive.css">
   <link rel="stylesheet" href="css/music-player.css">
+  <link rel="stylesheet" href="css/countdown.css">
 </head>
 <body>
   <div class="confetti-layer" id="confetti" aria-hidden="true"></div>
@@ -42,12 +47,12 @@
             <div class="info-row">
               <div class="info-box">
                 <div class="info-label">📅 Fecha de celebración</div>
-                <div class="info-value">Domingo, 27 de Diciembre de 2026</div>
+                <div class="info-value">Domingo, 27 de diciembre de 2026</div>
               </div>
 
               <div class="info-box">
                 <div class="info-label">🕔 Hora</div>
-                <div class="info-value"><time datetime="17:00">05:00 PM</time></div>
+                <div class="info-value"><time datetime="17:00">5:00 p. m.</time></div>
               </div>
             </div>
 
@@ -68,6 +73,18 @@
             </div>
           </div>
 
+          <!-- CONTADOR: la fecha objetivo se cambia en data-target (hora de Lima, UTC-5) -->
+          <section class="countdown" id="countdown" data-target="2026-12-27T17:00:00-05:00" aria-label="Cuenta regresiva para la fiesta">
+            <div class="cd-head" id="cdHead"><span aria-hidden="true">⏳</span> FALTAN</div>
+            <div class="cd-grid" id="cdGrid" role="timer">
+              <div class="cd-unit"><span class="cd-num" data-unit="days">00</span><span class="cd-label">DÍAS</span></div>
+              <div class="cd-unit"><span class="cd-num" data-unit="hours">00</span><span class="cd-label">HORAS</span></div>
+              <div class="cd-unit"><span class="cd-num" data-unit="minutes">00</span><span class="cd-label">MIN</span></div>
+              <div class="cd-unit"><span class="cd-num" data-unit="seconds">00</span><span class="cd-label">SEG</span></div>
+            </div>
+            <p class="cd-message" id="cdMessage" hidden></p>
+          </section>
+
           <div class="interactive-map-box" id="mapBox">
             <button class="map-shield" id="mapShield" type="button" aria-label="Activar el mapa para moverlo con el dedo"></button>
             <iframe
@@ -85,7 +102,7 @@
           </div>
 
           <div class="page-footer-row">
-            <button class="close-btn" id="closeBtn" type="button" aria-controls="diptico" aria-expanded="false" onclick="setBookOpen(false)">◄ CERRAR PORTADA</button>
+            <button class="close-btn" id="closeBtn" type="button" aria-controls="diptico" aria-expanded="false">◄ CERRAR PORTADA</button>
             <span>¡TE ESPERO!</span>
           </div>
         </div>
@@ -143,7 +160,7 @@
             </div>
           </div>
 
-          <button class="open-edge-tab" id="openBtn" type="button" aria-controls="diptico" aria-expanded="false" onclick="setBookOpen(true)">
+          <button class="open-edge-tab" id="openBtn" type="button" aria-controls="diptico" aria-expanded="false">
             ► ABRIR INVITACIÓN
           </button>
         </div>
@@ -191,7 +208,7 @@
   </main>
 
   <!-- REPRODUCTOR tipo Spotify: disco giratorio fuera de la invitación (arriba a la derecha) -->
-  <aside class="music-player" id="musicPlayer" data-track="Te invito a mi Fiesta" aria-label="Reproductor de música">
+  <aside class="music-player" id="musicPlayer" data-track="Te invito a mi Fiesta" data-artist="Los Niños Cantores de Huaraz" aria-label="Reproductor de música">
     <div class="track-info" id="trackPanel" role="group" aria-label="Controles de música">
       <div class="track-card">
         <div class="track-head">
@@ -225,8 +242,6 @@
         <span class="vinyl-hole"></span>
       </span>
     </button>
-
-    <div class="music-hint">👆 Toca la pantalla para activar la música</div>
   </aside>
 
   <!-- El recorte (0:16 → 3:07) se configura en js/music-player.js, no aquí -->
@@ -234,5 +249,6 @@
 
   <script src="js/main.js"></script>
   <script src="js/music-player.js"></script>
+  <script src="js/countdown.js"></script>
 </body>
 </html>

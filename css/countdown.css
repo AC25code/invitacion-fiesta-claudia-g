@@ -1,0 +1,108 @@
+/* =====================================================
+   countdown.css — Contador "faltan X días…" (página de detalles)
+   ===================================================== */
+
+/* La página de detalles es el contenedor: así el contador se adapta
+   a su ancho real (libro en escritorio o página apilada en móvil) */
+.right-base {
+  container-type: inline-size;
+  container-name: detalles;
+}
+
+.countdown {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0;
+  padding: 7px 10px;
+  border: 3px solid #1e1e1e;
+  background: #f2fff6;
+  box-shadow: 3px 3px 0 #7bed9f;
+}
+
+.cd-head {
+  flex: none;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: #d62839;
+  white-space: nowrap;
+}
+
+.cd-grid {
+  flex: 1 1 auto;
+  max-width: 330px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.cd-unit {
+  overflow: hidden;           /* el número entra deslizándose dentro de su caja */
+  padding: 4px 2px 3px;
+  text-align: center;
+  background: #1e1e1e;
+  color: #fffa65;
+  box-shadow: 2px 2px 0 #48dbfb;
+}
+
+.cd-num {
+  display: block;
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  will-change: transform, opacity;
+}
+
+.cd-label {
+  display: block;
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: #48dbfb;
+}
+
+/* Mensaje cuando llega el día */
+.cd-message {
+  flex: 1 1 100%;
+  font-size: 13px;
+  font-weight: 900;
+  text-align: center;
+  color: #1e1e1e;
+}
+
+.countdown.is-done {
+  justify-content: center;
+  background: #fff8d6;
+  box-shadow: 3px 3px 0 #ffd93d;
+}
+
+.countdown.is-done .cd-head,
+.countdown.is-done .cd-grid { display: none; }
+
+/* Página angosta: título arriba, cajitas abajo ocupando todo el ancho */
+@container detalles (max-width: 470px) {
+  .countdown {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 8px 10px 10px;
+  }
+  .cd-head { text-align: center; font-size: 12px; }
+  .cd-grid { max-width: none; gap: 8px; }
+  .cd-num { font-size: 24px; }
+  .cd-label { font-size: 9.5px; }
+}
+
+/* Entrada suave al mostrarse el mensaje final */
+@keyframes cd-pop {
+  from { transform: scale(0.94); opacity: 0; }
+  to   { transform: none; opacity: 1; }
+}
+.countdown.is-done .cd-message { animation: cd-pop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .countdown.is-done .cd-message { animation: none; }
+}

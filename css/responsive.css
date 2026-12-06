@@ -30,31 +30,66 @@ a:focus-visible {
 
 .map-shield { display: none; }
 
+/* --- MOVIMIENTO REDUCIDO: se detiene todo lo que se mueve solo --- */
 @media (prefers-reduced-motion: reduce) {
   .px-confetti { display: none; }
   .dance-letter,
-  .title-banner .accent-h { animation: none; }
+  .title-banner .accent-h,
+  .snoopy-wrap,
+  .puff-cheek,
+  .wind-lines,
+  .candle-rays,
+  .smoke-group,
+  .woodstock-wrap,
+  .flame { animation: none; }
+
+  /* escena quieta pero completa: velas encendidas, sin humo ni viento */
+  .flame { opacity: 1; transform: none; }
+
+  .viewport-stage,
+  .diptico,
+  .folding-leaf,
+  .table-shadow { transition: none; }
 }
 
 /* =====================================================================
-   MÓVIL (320px – 767px) y teléfonos en horizontal
-   Debe coincidir con MOBILE_QUERY del script.
-   Cerrado: portada. Abierto: dos páginas apiladas (mensaje + detalles)
-   con scroll vertical, en lugar de dos páginas lado a lado.
+   MÓVIL / TABLET VERTICAL / TELÉFONO EN HORIZONTAL
+   Debe coincidir con MOBILE_QUERY de js/main.js.
+
+   Apertura tipo CALENDARIO DE PARED: la portada está sujeta por argollas
+   en su borde superior y se levanta hacia arriba, dejando ver la página
+   de abajo. Después aparece la página de detalles.
+
+   Estados (clases en .diptico, manejadas por main.js):
+     (ninguna)   portada cerrada
+     is-opening  la portada se levanta (≈1.1 s)
+     is-open     páginas abiertas, una sobre otra, con scroll
+     is-closing  vuelve a la portada (≈1.45 s)
+   Variables que calcula main.js: --cover-h, --page-h, --scene-scale
    ===================================================================== */
-@media (max-width: 767.98px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+@media (max-width: 767.98px),
+       (max-width: 1024px) and (orientation: portrait),
+       (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+
+  :root {
+    --cal-ease-lift: cubic-bezier(0.55, 0.08, 0.3, 1);  /* se despega con peso y acelera */
+    --cal-ease-drop: cubic-bezier(0.4, 0, 0.2, 1);
+    --cal-ease-out:  cubic-bezier(0.22, 1, 0.36, 1);
+  }
 
   body {
     display: flex;
-    padding: 14px;
+    /* arriba queda libre el espacio del disco de música */
+    padding: 70px 14px 14px;
     overflow-x: hidden;
+    overflow-x: clip;
     overflow-y: auto;
     align-items: flex-start;
   }
 
   main {
     max-width: 480px;
-    margin: auto;
+    margin: 0 auto;
   }
 
   .viewport-stage {
@@ -66,18 +101,24 @@ a:focus-visible {
     transition: none;
   }
 
+  /* ---------- Pila de páginas (calendario) ---------- */
   .diptico,
   .diptico.is-open {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     width: 100%;
     height: auto;
     transform: none;
     transform-style: flat;
     transition: none;
+    perspective: 2200px;
+    perspective-origin: 50% 15%;
   }
 
-  /* La hoja deja de ser 3D: sus dos caras pasan a ser bloques del flujo */
+  .diptico.is-opening,
+  .diptico.is-closing { pointer-events: none; }
+
+  /* La hoja ya no es 3D: portada y reverso son bloques del mismo recuadro */
   .folding-leaf,
   .diptico.is-open .folding-leaf {
     display: contents;
@@ -85,7 +126,6 @@ a:focus-visible {
     transition: none;
   }
 
-  /* Sombra de mesa: un desplazamiento fijo y pequeño */
   .table-shadow,
   .diptico.is-open .table-shadow {
     top: 8px;
@@ -96,24 +136,54 @@ a:focus-visible {
     transition: none;
   }
 
-  /* ---------- Portada ---------- */
-  .cover-front {
-    position: relative;
-    inset: auto;
-    transform: none;
-    width: 100%;
-    gap: 10px;
-    padding: 16px 10px 14px;
-    justify-content: flex-start;
-    z-index: 1;
-    transform-origin: center top;
-    backface-visibility: visible;
-    -webkit-backface-visibility: visible;
+  /* Argollas del calendario: fijas arriba, la hoja se levanta por detrás de ellas */
+  .diptico::before {
+    content: '';
+    position: absolute;
+    z-index: 30;
+    top: -10px;
+    left: 50%;
+    width: 260px;               /* 10 argollas exactas */
+    max-width: calc(100% - 28px);
+    height: 24px;
+    transform: translateX(-50%);
+    background:
+      linear-gradient(90deg,
+        transparent 0 6px, #1e1e1e 6px 9px, #ffd93d 9px 12px, #1e1e1e 12px 15px, transparent 15px 26px)
+      0 0 / 26px 100% repeat-x;
+    filter: drop-shadow(2px 3px 0 rgba(0, 0, 0, 0.35));
+    pointer-events: none;
   }
 
-  .cover-front::after { display: none; }
+  /* ---------- Portada (la hoja que se levanta) ---------- */
+  .cover-front {
+    grid-area: 1 / 1;
+    position: relative;
+    inset: auto;
+    height: var(--cover-h, auto);
+    width: 100%;
+    gap: 10px;
+    padding: 22px 10px 14px;
+    justify-content: space-evenly;
+    z-index: 3;
+    transform: none;
+    transform-origin: 50% 0;            /* gira sobre su borde superior */
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
 
-  .diptico.is-open .cover-front { display: none; }
+  /* sombra que oscurece la hoja a medida que se levanta */
+  .cover-front::after {
+    display: block;
+    background: linear-gradient(to bottom, rgba(22, 24, 34, 0) 0%, rgba(22, 24, 34, 0.5) 100%);
+    opacity: 0;
+    transition: none;
+  }
+
+  .diptico.is-open .cover-front {
+    visibility: hidden;
+    pointer-events: none;
+  }
 
   .title-banner {
     margin-top: 2px;
@@ -159,12 +229,11 @@ a:focus-visible {
 
   .close-btn:active { box-shadow: 1px 1px 0 #ff4757; }
 
-  /* ---------- Páginas interiores apiladas ---------- */
+  /* ---------- Páginas interiores ---------- */
   .cover-back,
   .right-base {
     position: relative;
     inset: auto;
-    display: none;
     width: 100%;
     padding: 12px;
     transform: none;
@@ -173,24 +242,57 @@ a:focus-visible {
     transform-origin: center top;
   }
 
-  .diptico.is-open .cover-back,
-  .diptico.is-open .right-base { display: flex; }
-
+  /* Página de mensaje: queda justo debajo de la portada, mismo tamaño que ella.
+     Cerrada se ve recortada a la altura de la portada (--cover-h);
+     main.js la deja crecer a su tamaño natural al terminar de abrir. */
   .cover-back {
-    order: 1;
+    grid-area: 1 / 1;
+    display: flex;
+    min-height: var(--cover-h, 0);
+    max-height: var(--cover-h, none);
+    overflow: hidden;
+    visibility: hidden;
     z-index: 1;
     border-right: 6px solid #1e1e1e;
     border-bottom: 3px dashed #cfd6de;
     box-shadow: inset 0 -18px 24px -18px rgba(0, 0, 0, 0.25);
   }
 
+  .cover-back .page-frame { flex: 1 1 auto; }
+
+  /* sombra que proyecta la hoja al levantarse sobre la página de abajo */
+  .cover-back::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    background: linear-gradient(to bottom, rgba(10, 12, 24, 0.5) 0%, rgba(10, 12, 24, 0.18) 38%, rgba(10, 12, 24, 0) 70%);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .diptico.is-opening .cover-back,
+  .diptico.is-closing .cover-back { visibility: visible; }
+
+  .diptico.is-open .cover-back {
+    visibility: visible;
+    max-height: none;
+    overflow: visible;
+  }
+
+  /* Página de detalles: aparece debajo cuando la portada ya se fue */
   .right-base {
-    order: 2;
+    grid-area: 2 / 1;
+    display: none;
     z-index: 2;
     border-left: 6px solid #1e1e1e;
     border-top: 3px solid #1e1e1e;
     box-shadow: inset 0 18px 24px -18px rgba(0, 0, 0, 0.25);
   }
+
+  .diptico.is-opening .right-base,
+  .diptico.is-open .right-base,
+  .diptico.is-closing .right-base { display: flex; }
 
   .page-frame {
     flex: none;
@@ -224,6 +326,7 @@ a:focus-visible {
   .info-label { font-size: 11.5px; }
   .info-value { font-size: 14px; overflow-wrap: anywhere; }
   .info-sub { font-size: 12px; }
+  .countdown { margin: 0; }
 
   /* ---------- Mapa ---------- */
   .interactive-map-box {
@@ -298,46 +401,80 @@ a:focus-visible {
     font-size: 13px;
   }
 
-  /* ---------- Transiciones de pasar página ---------- */
-  .diptico.is-flipping-out .cover-front {
-    animation: m-cover-out 0.42s cubic-bezier(0.5, 0, 0.75, 0.4) forwards;
-  }
+  /* =====================================================================
+     ANIMACIÓN DE CALENDARIO
+     ===================================================================== */
 
-  .diptico.is-flipping-in .cover-front {
-    animation: m-cover-in 0.42s cubic-bezier(0.25, 0.6, 0.3, 1) both;
+  /* --- ABRIR: la portada se levanta sobre sus argollas --- */
+  .diptico.is-opening .cover-front {
+    will-change: transform, opacity;
+    animation: cal-lift 0.95s var(--cal-ease-lift) both;
   }
+  .diptico.is-opening .cover-front::after { animation: cal-shade-in 0.95s var(--cal-ease-lift) both; }
+  .diptico.is-opening .cover-back::before { animation: cal-cast-out 0.95s var(--cal-ease-lift) both; }
 
-  .diptico.is-open .cover-back {
-    animation: m-page-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
+  /* la página de detalles sube suave cuando la portada ya casi se fue */
+  .diptico.is-opening .right-base { animation: cal-rise 0.85s var(--cal-ease-out) 0.55s both; }
 
-  .diptico.is-open .right-base {
-    animation: m-page-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+  /* --- CERRAR: primero se recoge la página y se desvanecen los detalles,
+         luego la portada vuelve a caer sobre el calendario --- */
+  .diptico.is-closing .right-base { animation: cal-sink 0.4s var(--cal-ease-drop) both; }
+
+  .diptico.is-closing .cover-front {
+    will-change: transform, opacity;
+    animation: cal-drop 0.9s var(--cal-ease-drop) 0.5s both;
   }
+  .diptico.is-closing .cover-front::after { animation: cal-shade-out 0.9s var(--cal-ease-drop) 0.5s both; }
+  .diptico.is-closing .cover-back::before { animation: cal-cast-in 0.9s var(--cal-ease-drop) 0.5s both; }
 
   @media (prefers-reduced-motion: reduce) {
-    .diptico.is-flipping-out .cover-front,
-    .diptico.is-flipping-in .cover-front,
-    .diptico.is-open .cover-back,
-    .diptico.is-open .right-base { animation: none; }
+    .diptico.is-opening .cover-front,
+    .diptico.is-opening .cover-front::after,
+    .diptico.is-opening .cover-back::before,
+    .diptico.is-opening .right-base,
+    .diptico.is-closing .cover-front,
+    .diptico.is-closing .cover-front::after,
+    .diptico.is-closing .cover-back::before,
+    .diptico.is-closing .right-base { animation: none; }
   }
 }
 
-@keyframes m-cover-out {
-  from { transform: perspective(900px) rotateX(0deg); opacity: 1; }
-  to   { transform: perspective(900px) rotateX(-88deg); opacity: 0; }
+/* Teléfono en horizontal: el disco va a un costado, no arriba */
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  body { padding: 14px 76px 14px 14px; }
 }
 
-@keyframes m-cover-in {
-  from { transform: perspective(900px) rotateX(-88deg); opacity: 0; }
-  to   { transform: perspective(900px) rotateX(0deg); opacity: 1; }
+/* Tablet vertical: página un poco más ancha */
+@media (min-width: 768px) and (max-width: 1024px) and (orientation: portrait) {
+  main { max-width: 560px; }
 }
 
-@keyframes m-page-in {
-  from { transform: perspective(900px) rotateX(-32deg); opacity: 0; }
+@keyframes cal-lift {
+  0%   { transform: rotateX(0deg); opacity: 1; }
+  70%  { opacity: 1; }
+  100% { transform: rotateX(-102deg); opacity: 0; }
+}
+
+@keyframes cal-drop {
+  0%   { transform: rotateX(-102deg); opacity: 0; }
+  30%  { opacity: 1; }
+  100% { transform: rotateX(0deg); opacity: 1; }
+}
+
+@keyframes cal-shade-in  { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cal-shade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes cal-cast-out  { from { opacity: 1; } to { opacity: 0; } }
+@keyframes cal-cast-in   { from { opacity: 0; } to { opacity: 1; } }
+
+@keyframes cal-rise {
+  from { transform: translateY(42px); opacity: 0; }
   to   { transform: none; opacity: 1; }
 }
-  
+
+@keyframes cal-sink {
+  from { transform: none; opacity: 1; }
+  to   { transform: translateY(18px); opacity: 0; }
+}
 
 /* Fecha y hora: en pantallas angostas van una debajo de la otra */
 @media (max-width: 480px) {

@@ -48,7 +48,12 @@ body {
   inset: 0;
   pointer-events: none;
   z-index: 40;
+  opacity: 1;
+  transition: opacity 0.9s ease;
 }
+
+/* Con la invitación abierta el confeti se atenúa para no estorbar la lectura */
+body.book-open .confetti-layer { opacity: 0.28; }
 
 .px-confetti {
   position: absolute;
@@ -114,6 +119,7 @@ main {
   background: #fffdf9;
   border: 6px solid #1e1e1e;
   border-left: 3px solid #1e1e1e;
+  outline: 3px solid #343a5c; /* contorno claro: el borde negro no se distingue del fondo oscuro */
   padding: 18px;
   display: flex;
   flex-direction: column;
@@ -125,6 +131,7 @@ main {
 .folding-leaf {
   position: absolute;
   inset: 0;
+  will-change: transform;
   transform-origin: left center;
   transform-style: preserve-3d;
   transform: rotateY(0deg);
@@ -144,6 +151,7 @@ main {
   transform: translateZ(2px);
   background: #ffffff;
   border: 6px solid #1e1e1e;
+  outline: 3px solid #343a5c;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   display: flex;
@@ -178,6 +186,7 @@ main {
   background: #fffdf9;
   border: 6px solid #1e1e1e;
   border-right: 3px dashed #cfd6de;
+  outline: 3px solid #343a5c;
   padding: 18px;
   display: flex;
   flex-direction: column;
@@ -387,7 +396,7 @@ main {
 #explomakMapFrame {
   display: block;
   width: 100%;
-  height: 168px;
+  height: 132px; /* más bajo para dar lugar al contador */
   border: 0;
   background: #e5e3df;
 }

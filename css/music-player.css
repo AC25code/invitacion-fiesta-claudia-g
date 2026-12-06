@@ -305,47 +305,19 @@
   to { transform: rotate(360deg); }
 }
 
-/* ---------- Aviso cuando el navegador bloquea el sonido automático ---------- */
-.music-hint {
-  display: none;
-  position: absolute;
-  top: calc(100% + 10px);
-  right: 0;
-  width: max-content;
-  max-width: calc(100vw - 16px);
-  background: #ffffff;
-  color: #1e1e1e;
-  border: 3px solid #1e1e1e;
-  box-shadow: 3px 3px 0 #48dbfb;
-  padding: 5px 9px;
-  font-size: 11px;
-  font-weight: 900;
-  pointer-events: none;
-  animation: hint-bob 1.2s steps(2) infinite;
-}
-
-.music-player.needs-gesture:not(.is-playing):not(.is-open):not(.has-error) .music-hint { display: block; }
-
-@keyframes hint-bob {
-  50% { transform: translateY(3px); }
-}
-
 /* Si falta el archivo mp3 */
 .music-player.has-error .vinyl-btn { opacity: 0.5; filter: grayscale(1); }
 
 @media (prefers-reduced-motion: reduce) {
-  .vinyl, .eq i, .music-hint { animation: none; }
+  .vinyl, .eq i { animation: none; }
 }
 
 /* ---------- Móvil ---------- */
-@media (max-width: 767.98px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+@media (max-width: 767.98px),
+       (max-width: 1024px) and (orientation: portrait),
+       (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   .music-player { top: 8px; right: 8px; }
   .vinyl-btn { width: 54px; height: 54px; }
   .track-title { font-size: 12px; }
   .track-artist { font-size: 10px; }
-}
-
-/* En pantallas angostas, deja espacio arriba para que el disco no tape la invitación abierta */
-@media (max-width: 600px) {
-  body:has(.diptico.is-open) { padding-top: 70px; }
 }

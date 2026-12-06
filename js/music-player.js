@@ -15,7 +15,7 @@
   const LOOP            = true;  // true = vuelve a empezar al llegar al final
   const AUTOPLAY        = true;  // intenta sonar apenas carga la página
   const DEFAULT_VOLUME  = 0.7;   // 0 a 1
-  const PANEL_AUTOHIDE_MS = 6000; // el panel se pliega solo tras este tiempo
+  const PANEL_AUTOHIDE_MS = 3000; // el panel se pliega tras este tiempo SIN que lo toques
   /* =================================================== */
 
   const $ = (id) => document.getElementById(id);
@@ -31,6 +31,7 @@
   if (!player || !audio || !discBtn) return;
 
   const TRACK_NAME = player.dataset.track || 'la música';
+  const ARTIST     = player.dataset.artist || '';
 
   const ICONS = {
     play:  '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="7,4 20,12 7,20" stroke="none"/></svg>',
@@ -44,8 +45,10 @@
   let tickTimer = null;
   let pausedByUser = false;
   let lastVolume = DEFAULT_VOLUME;
-  let userEngaged = false;     // el usuario ya usó el panel: no se pliega solo
-  let autoHideTimer = null;
+  let hideTimer = null;        // cuenta los segundos de inactividad del panel
+  let pointerDown = false;     // dedo/mouse presionado dentro del panel (arrastrando un deslizador)
+  let seeking = false;         // arrastrando la barra de progreso
+  let awaitingGesture = false; // el navegador bloqueó el sonido automático
   let panelShownOnce = false;
   let lastAriaSecond = -1;
   const GESTURE_EVENTS = ['pointerup', 'mousedown', 'touchend', 'keydown', 'click'];
@@ -73,9 +76,7 @@
   /* ---------- progreso y recorte 0:16 → 3:07 ---------- */
   function renderProgress() {
     const rel = Math.min(segLength(), Math.max(0, audio.currentTime - START_TIME));
-    if (document.activeElement !== seekBar || audio.paused === false) {
-      seekBar.value = String(rel);
-    }
+    if (!seeking) seekBar.value = String(rel);
     timeNow.textContent = fmt(rel);
     paintRange(seekBar);
     const sec = Math.floor(rel);
@@ -141,32 +142,46 @@
   function onFirstGesture(e) {
     if (pausedByUser) return;
     if (e.target && e.target.closest && e.target.closest('#musicPlayer')) return;
+    stopAwaitingGesture(); // un solo intento por toque; si el navegador lo rechaza, vuelve a esperar
     play();
   }
 
   function awaitGesture() {
-    player.classList.add('needs-gesture');
+    awaitingGesture = true;
     GESTURE_EVENTS.forEach((ev) => document.addEventListener(ev, onFirstGesture, true));
   }
 
   function stopAwaitingGesture() {
-    player.classList.remove('needs-gesture');
+    awaitingGesture = false;
     GESTURE_EVENTS.forEach((ev) => document.removeEventListener(ev, onFirstGesture, true));
   }
 
   /* ---------- panel desplegable ---------- */
+  const isPanelOpen = () => player.classList.contains('is-open');
+
   function setPanel(open) {
     player.classList.toggle('is-open', open);
     discBtn.setAttribute('aria-expanded', String(open));
-    clearTimeout(autoHideTimer);
-    if (open && !userEngaged) {
-      autoHideTimer = setTimeout(() => setPanel(false), PANEL_AUTOHIDE_MS);
-    }
+    clearTimeout(hideTimer);
+    if (open) armAutoHide();
   }
 
-  function engage() {
-    userEngaged = true;
-    clearTimeout(autoHideTimer);
+  // Reinicia la cuenta de inactividad: cada toque, movimiento o tecla dentro del panel la vuelve a 3 s
+  function armAutoHide() {
+    clearTimeout(hideTimer);
+    if (!isPanelOpen()) return;
+    hideTimer = setTimeout(() => {
+      if (pointerDown) { armAutoHide(); return; } // no se pliega mientras arrastras un deslizador
+      closePanel();
+    }, PANEL_AUTOHIDE_MS);
+  }
+
+  function closePanel() {
+    // si el foco estaba dentro del panel, pasa al disco para no perderlo al ocultarse
+    if (player.contains(document.activeElement) && document.activeElement !== discBtn) {
+      discBtn.focus({ preventScroll: true });
+    }
+    setPanel(false);
   }
 
   /* ---------- volumen ---------- */
@@ -212,16 +227,14 @@
 
   /* ---------- controles ---------- */
   discBtn.addEventListener('click', () => {
-    engage();
     // si el navegador había bloqueado el sonido, tocar el disco también lo inicia
-    if (player.classList.contains('needs-gesture') && audio.paused && !pausedByUser) play();
-    setPanel(!player.classList.contains('is-open'));
+    if (awaitingGesture && audio.paused && !pausedByUser) play();
+    setPanel(!isPanelOpen());
   });
 
-  playBtn.addEventListener('click', () => { engage(); togglePlay(); });
+  playBtn.addEventListener('click', () => { togglePlay(); });
 
   muteBtn.addEventListener('click', () => {
-    engage();
     if (audio.volume === 0) {
       audio.volume = lastVolume || DEFAULT_VOLUME;
       audio.muted = false;
@@ -231,7 +244,6 @@
   });
 
   volumeBar.addEventListener('input', () => {
-    engage();
     const v = Number(volumeBar.value) / 100;
     audio.volume = v;
     if (v > 0) { lastVolume = v; audio.muted = false; }
@@ -239,20 +251,26 @@
   });
 
   seekBar.addEventListener('input', () => {
-    engage();
     audio.currentTime = START_TIME + Number(seekBar.value);
     renderProgress();
   });
+  seekBar.addEventListener('pointerdown', () => { seeking = true; });
+  ['pointerup', 'pointercancel', 'blur'].forEach((ev) => seekBar.addEventListener(ev, () => { seeking = false; }));
 
-  player.addEventListener('pointerdown', engage);
-  player.addEventListener('focusin', engage);
+  // Cualquier actividad dentro del reproductor reinicia los 3 s de inactividad
+  player.addEventListener('pointerdown', () => { pointerDown = true; armAutoHide(); });
+  ['pointermove', 'pointerenter', 'input', 'keydown', 'focusin', 'wheel', 'touchmove']
+    .forEach((ev) => player.addEventListener(ev, armAutoHide, { passive: true }));
+  const releasePointer = () => { if (pointerDown) { pointerDown = false; armAutoHide(); } };
+  document.addEventListener('pointerup', releasePointer);
+  document.addEventListener('pointercancel', releasePointer);
 
   // Cerrar el panel al tocar fuera o con Escape
   document.addEventListener('pointerdown', (e) => {
-    if (player.classList.contains('is-open') && !player.contains(e.target)) setPanel(false);
+    if (isPanelOpen() && !player.contains(e.target)) setPanel(false);
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && player.classList.contains('is-open')) {
+    if (e.key === 'Escape' && isPanelOpen()) {
       setPanel(false);
       discBtn.focus({ preventScroll: true });
     }
@@ -260,16 +278,23 @@
 
   /* ---------- controles del sistema (pantalla de bloqueo, teclas multimedia) ---------- */
   if ('mediaSession' in navigator) {
+    const setMediaMeta = () => {
+      try {
+        const img = document.querySelector('.vinyl-label img');
+        const hasArt = img && img.complete && img.naturalWidth > 0; // solo si la foto realmente cargó
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: TRACK_NAME,
+          artist: ARTIST,
+          artwork: hasArt ? [{ src: img.src }] : []
+        });
+      } catch (e) { /* no crítico */ }
+    };
     try {
-      const img = document.querySelector('.vinyl-label img');
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: TRACK_NAME,
-        artist: 'Los Niños Cantores de Huaraz',
-        artwork: img && img.src ? [{ src: img.src }] : []
-      });
       navigator.mediaSession.setActionHandler('play',  () => { pausedByUser = false; play(); });
       navigator.mediaSession.setActionHandler('pause', () => { pausedByUser = true; pause(); });
     } catch (e) { /* no crítico */ }
+    setMediaMeta();
+    window.addEventListener('load', setMediaMeta); // la foto ya habrá cargado
   }
 
   /* ---------- API para main.js ---------- */
